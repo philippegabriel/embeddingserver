@@ -61,6 +61,27 @@ class EngineTests(unittest.TestCase):
             encoder.encode(['too long'])
         model.encode.assert_not_called()
 
+    def test_cuda_requires_a_gpu_and_preserves_fp32(self) -> None:
+        """CUDA never silently falls back to CPU or changes model precision."""
+        settings = load_settings().model_copy(update={'device': 'cuda'})
+        torch = MagicMock()
+        sentence = MagicMock()
+        with patch('embeddingserver.engine.cached_snapshot', return_value=Path('/unused')), \
+             patch('embeddingserver.engine.importlib.import_module', side_effect=[torch, sentence]):
+            SentenceEncoder(settings)
+        options = sentence.SentenceTransformer.call_args.kwargs
+        self.assertEqual(options['device'], 'cuda:0')
+        self.assertEqual(options['model_kwargs']['dtype'], torch.float32)
+        self.assertFalse(torch.backends.cuda.matmul.allow_tf32)
+        self.assertFalse(torch.backends.cudnn.allow_tf32)
+        torch.cuda.is_available.return_value = False
+        sentence.reset_mock()
+        with patch('embeddingserver.engine.cached_snapshot', return_value=Path('/unused')), \
+             patch('embeddingserver.engine.importlib.import_module', side_effect=[torch, sentence]):
+            with self.assertRaisesRegex(RuntimeError, 'no usable GPU'):
+                SentenceEncoder(settings)
+        sentence.SentenceTransformer.assert_not_called()
+
 
 if __name__ == '__main__':
     unittest.main()

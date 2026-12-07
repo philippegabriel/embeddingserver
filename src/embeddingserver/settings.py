@@ -26,6 +26,7 @@ class Settings(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
     model: ModelConfiguration
     cache: Path
+    device: Literal['cpu', 'cuda'] = 'cpu'
     batch_size: int = Field(default=1, gt=0)
     threads: int = Field(default=4, gt=0)
     max_inputs: int = Field(default=128, gt=0, le=128)
@@ -38,8 +39,12 @@ def load_settings() -> Settings:
             files('embeddingserver').joinpath('config', 'model.json').read_text(encoding='utf-8'))
     home = Path(os.environ.get('HF_HOME', str(Path(os.environ.get('XDG_CACHE_HOME',
                 str(Path.home() / '.cache'))) / 'huggingface')))
+    device = os.environ.get('EMBEDDING_DEVICE', 'cpu')
+    if device not in ('cpu', 'cuda'):
+        raise ValueError('EMBEDDING_DEVICE must be cpu or cuda')
     return Settings(model=ModelConfiguration.model_validate_json(text),
         cache=Path(os.environ.get('HF_HUB_CACHE', str(home / 'hub'))).expanduser(),
+        device=device,
         batch_size=int(os.environ.get('EMBEDDING_BATCH_SIZE', '1')),
         threads=int(os.environ.get('EMBEDDING_THREADS', '4')),
         max_inputs=int(os.environ.get('EMBEDDING_MAX_INPUTS', '128')))

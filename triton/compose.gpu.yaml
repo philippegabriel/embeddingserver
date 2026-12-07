@@ -1,0 +1,20 @@
+# Merge with triton/compose.yaml; CPU and GPU servers use the same ports.
+services:
+  triton:
+    image: embeddingserver-triton:gpu
+    build:
+      dockerfile: triton/Dockerfile.gpu
+    environment:
+      EMBEDDING_DEVICE: cuda
+      TRITON_MAX_BATCH_SIZE: ${TRITON_MAX_BATCH_SIZE:-4}
+      # Experimental Maxwell support: the Python backend delegates kernels to PyTorch.
+      TRITON_MIN_COMPUTE_CAPABILITY: "5.0"
+      # The P50 lacks power/energy counters; request and CPU metrics remain enabled.
+      TRITON_ALLOW_GPU_METRICS: "false"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["0"]
+              capabilities: [gpu]

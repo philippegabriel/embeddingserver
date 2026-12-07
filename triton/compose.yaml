@@ -8,6 +8,7 @@ services:
       dockerfile: triton/Dockerfile
     environment:
       EMBEDDING_CONFIG: /config/model.json
+      TRITON_ALLOW_GPU_METRICS: "false"
       EMBEDDING_THREADS: ${EMBEDDING_THREADS:-4}
       TRITON_MAX_BATCH_SIZE: ${TRITON_MAX_BATCH_SIZE:-8}
       TRITON_QUEUE_DELAY_US: ${TRITON_QUEUE_DELAY_US:-2000}

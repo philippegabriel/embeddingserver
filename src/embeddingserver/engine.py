@@ -1,4 +1,4 @@
-"""Offline CPU inference, independent of HTTP and pipeline state."""
+"""Offline FP32 inference, independent of HTTP and pipeline state."""
 
 import importlib
 import logging
@@ -41,7 +41,7 @@ def cached_snapshot(settings: Settings) -> Path:
 
 
 class SentenceEncoder:
-    """Load one text encoder in FP32 on CPU for the lifetime of the process."""
+    """Load one text encoder in FP32 on the configured device for the lifetime of the process."""
 
     def __init__(self, settings: Settings) -> None:
         snapshot = cached_snapshot(settings)
@@ -49,11 +49,18 @@ class SentenceEncoder:
         sentence = importlib.import_module('sentence_transformers')
         torch.set_num_threads(settings.threads)
         torch.set_num_interop_threads(1)
+        if settings.device == 'cuda':
+            if not torch.cuda.is_available():
+                raise RuntimeError('CUDA was requested but no usable GPU is available')
+            torch.backends.cuda.matmul.allow_tf32 = False
+            torch.backends.cudnn.allow_tf32 = False
+            torch.set_float32_matmul_precision('highest')
+        device = 'cuda:0' if settings.device == 'cuda' else 'cpu'
         config_kwargs = ({'vision_config': None, 'audio_config': None}
                          if settings.model.model_id == 'google/embeddinggemma-2' else {})
-        logging.getLogger(__name__).info('Loading %s on CPU, revision %s',
-            settings.model.model_id, settings.model.revision)
-        self.model = sentence.SentenceTransformer(str(snapshot), device='cpu',
+        logging.getLogger(__name__).info('Loading %s on %s in FP32, revision %s',
+            settings.model.model_id, device, settings.model.revision)
+        self.model = sentence.SentenceTransformer(str(snapshot), device=device,
             local_files_only=True, config_kwargs=config_kwargs,
             model_kwargs={'dtype': torch.float32})
         self.model.max_seq_length = settings.model.max_tokens
@@ -80,5 +87,5 @@ class SentenceEncoder:
 
 
 def load_encoder(settings: Settings) -> Encoder:
-    """Construct the CPU encoder only during application startup."""
+    """Construct the configured encoder only during application startup."""
     return SentenceEncoder(settings)

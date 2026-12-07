@@ -31,13 +31,18 @@ class TritonPythonModel:
     """Keep one encoder loaded and return one response per original request."""
 
     def initialize(self, args: dict[str, str]) -> None:
-        """Read Triton's model configuration and load the pinned CPU encoder."""
+        """Read Triton's model configuration and load the pinned encoder."""
         self.pb = importlib.import_module('triton_python_backend_utils')
         config = json.loads(args['model_config'])
         settings = load_settings()
         advertised = json.loads(config['parameters']['embedding_configuration']['string_value'])
         if advertised != settings.model.model_dump():
             raise ValueError('Triton model configuration differs from encoder configuration')
+        expected_kind = 'GPU' if settings.device == 'cuda' else 'CPU'
+        if args.get('model_instance_kind', expected_kind) != expected_kind:
+            raise ValueError('Triton instance kind differs from the configured encoder device')
+        if settings.device == 'cuda' and args.get('model_instance_device_id', '0') != '0':
+            raise ValueError('Only CUDA device 0 is supported')
         self.max_batch_size = int(config['max_batch_size'])
         self.dimensions = settings.model.dimensions
         # Triton already limits the total rows in execute(); do not split them again.

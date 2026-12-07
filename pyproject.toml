@@ -20,14 +20,23 @@ test = [
     "pyright==1.1.414",
     "numpy==2.5.3",
 ]
-model = [
+model-runtime = [
     "huggingface-hub==1.33.0",
-    "numpy==2.5.3",
     "sentence-transformers==6.1.0",
     "transformers==5.20.2",
     "pillow==13.0.0",
+]
+model = [
+    {include-group = "model-runtime"},
+    "numpy==2.5.3",
     "torch==2.14.0+cpu",
     "torchvision==0.29.1+cpu",
+]
+model-gpu = [
+    {include-group = "model-runtime"},
+    "numpy==1.26.4",
+    "torch==2.14.0+cu126",
+    "torchvision==0.29.1+cu126",
 ]
 triton-client = [
     "numpy==2.5.3",
@@ -59,11 +68,20 @@ extraPaths = ["src", "cpu/src", "triton/src"]
 [tool.uv]
 environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
 
+conflicts = [
+    [{group = "model"}, {group = "model-gpu"}],
+    [{group = "test"}, {group = "model-gpu"}],
+    [{group = "triton-client"}, {group = "model-gpu"}],
+]
+
+[tool.uv.dependency-groups]
+model-gpu = {requires-python = ">=3.12,<3.13"}
+
 [[tool.uv.index]]
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
+name = "pytorch"
+url = "https://download.pytorch.org/whl/"
 explicit = true
 
 [tool.uv.sources]
-torch = {index = "pytorch-cpu"}
-torchvision = {index = "pytorch-cpu"}
+torch = {index = "pytorch"}
+torchvision = {index = "pytorch"}

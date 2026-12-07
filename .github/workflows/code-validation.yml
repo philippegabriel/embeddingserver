@@ -39,3 +39,4 @@ jobs:
         run: |
           docker compose -f cpu/compose.yaml config --quiet
           docker compose -f triton/compose.yaml config --quiet
+          docker compose -f triton/compose.yaml -f triton/compose.gpu.yaml config --quiet

@@ -10,6 +10,7 @@
 !cpu/src/**
 !triton/
 !triton/Dockerfile
+!triton/Dockerfile.gpu
 !triton/src/
 !triton/src/**
 **/__pycache__/**

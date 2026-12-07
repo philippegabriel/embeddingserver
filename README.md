@@ -9,11 +9,10 @@ database. Inputs are already formatted; the servers do not add prompts.
 | `cpu/` | FastAPI/Uvicorn, OpenAI-compatible HTTP | One inference call at a time | [CPU server](cpu/README.md) |
 | `triton/` | NVIDIA Triton HTTP/gRPC inference protocol | Queued requests and dynamic batching | [Triton server](triton/README.md) |
 
-Both implementations currently use CPU FP32 inference and normalized
+Both implementations use FP32 inference and normalized
 256-dimensional output from `google/embeddinggemma-2`, pinned to revision
-`914f7f89142e33e77833254d9c9b90c3cef7303b`. Triton GPU deployment and tuning are
-future work; `cpu/` names the original implementation, not a distinction implying
-that Triton currently uses a GPU.
+`914f7f89142e33e77833254d9c9b90c3cef7303b`. Triton defaults to CPU; its
+[GPU deployment](triton/README.md#gpu-deployment) selects CUDA explicitly.
 
 ## Layout
 
@@ -57,8 +56,8 @@ docker compose -f triton/compose.yaml up -d --wait --wait-timeout 180
 ```
 
 Use the corresponding `docker compose -f ... stop` or `down` command to stop it.
-The deployments are separate Compose projects. The full NVIDIA-based Triton
-image is about 18 GB; see its [validation report](triton/validation.md).
+The deployments are separate Compose projects. The compact Triton images are about **1.35 GB for CPU** and **7.32 GB for GPU**;
+see the [image-size validation](triton/image-size.md).
 
 ## Development
 
@@ -67,6 +66,9 @@ Dependency groups separate serving and inference requirements:
 - `test`: Pyright, NumPy, HTTP test client and CPU HTTP dependencies; no weights or PyTorch.
 - `cpu`: FastAPI and Uvicorn for the original server.
 - `model`: locked CPU inference dependencies for either server.
+- `model-gpu`: CUDA 12.6 inference dependencies, Python 3.12 and NumPy 1.26
+  for the legacy Triton GPU runtime. This group conflicts with `model`, `test`
+  and `triton-client`; run tests and clients in the separate CPU environment.
 - `triton-client`: NVIDIA's gRPC client and NumPy, without model weights.
 
 ```bash
@@ -78,6 +80,7 @@ uv run --locked --group test python -m unittest discover -s cpu/tests
 uv run --locked --group test python -m unittest discover -s triton/tests
 docker compose -f cpu/compose.yaml config --quiet
 docker compose -f triton/compose.yaml config --quiet
+docker compose -f triton/compose.yaml -f triton/compose.gpu.yaml config --quiet
 ```
 
 Tests inject fake encoders and a fake Triton interface; no NVIDIA runtime, GPU or

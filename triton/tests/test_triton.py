@@ -130,6 +130,26 @@ class TritonTests(unittest.TestCase):
                 model.initialize({'model_config': json.dumps(config)})
             self.assertEqual(factory.call_count, 1)
 
+    def test_gpu_configuration_and_instance_validation(self) -> None:
+        """GPU placement belongs to runtime settings, not vector identity."""
+        settings = load_settings().model_copy(update={'device': 'cuda'})
+        config = model_configuration(settings.model, 4, 2000, 64, 'cuda')
+        self.assertIn('kind: KIND_GPU gpus: [0]', config)
+        self.assertIn(json.dumps(settings.model.model_dump_json()), config)
+        arguments = {'model_config': json.dumps({'max_batch_size': 4, 'parameters': {
+            'embedding_configuration': {'string_value': settings.model.model_dump_json()}}}),
+            'model_instance_kind': 'GPU', 'model_instance_device_id': '0'}
+        with patch('embeddingserver_triton.backend.load_settings', return_value=settings), \
+             patch.dict('sys.modules', {'triton_python_backend_utils': self.model.pb}), \
+             patch('embeddingserver_triton.backend.SentenceEncoder', return_value=self.encoder) as factory:
+            self.model.initialize(arguments)
+            self.assertEqual(factory.call_args.args[0].device, 'cuda')
+            self.assertEqual(factory.call_args.args[0].batch_size, 4)
+            arguments['model_instance_kind'] = 'CPU'
+            with self.assertRaisesRegex(ValueError, 'instance kind'):
+                self.model.initialize(arguments)
+            self.assertEqual(factory.call_count, 1)
+
 
 if __name__ == '__main__':
     unittest.main()
