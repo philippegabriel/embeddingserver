@@ -1,0 +1,44 @@
+name: embeddingserver-triton
+
+services:
+  triton:
+    image: embeddingserver-triton:dev
+    build:
+      context: ..
+      dockerfile: triton/Dockerfile
+    environment:
+      EMBEDDING_CONFIG: /config/model.json
+      EMBEDDING_THREADS: ${EMBEDDING_THREADS:-4}
+      TRITON_MAX_BATCH_SIZE: ${TRITON_MAX_BATCH_SIZE:-8}
+      TRITON_QUEUE_DELAY_US: ${TRITON_QUEUE_DELAY_US:-2000}
+      TRITON_QUEUE_SIZE: ${TRITON_QUEUE_SIZE:-64}
+    volumes:
+      - type: bind
+        source: ${EMBEDDING_HF_HUB_CACHE:-${HOME}/.cache/huggingface/hub}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${EMBEDDING_CONFIG:-../src/embeddingserver/config/model.json}
+        target: /config/model.json
+        read_only: true
+        bind:
+          create_host_path: false
+    user: "${EMBEDDING_UID:-1000}:${EMBEDDING_GID:-1000}"
+    ports:
+      - "127.0.0.1:${TRITON_HTTP_PORT:-8092}:8000"
+      - "127.0.0.1:${TRITON_GRPC_PORT:-8093}:8001"
+      - "127.0.0.1:${TRITON_METRICS_PORT:-8094}:8002"
+    healthcheck:
+      test: [CMD, /usr/bin/python3, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/v2/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 3
+    shm_size: 256m
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: ${EMBEDDING_MEMORY:-4g}
+    restart: "no"

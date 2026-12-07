@@ -1,0 +1,15 @@
+**
+!pyproject.toml
+!uv.lock
+!README.md
+!src/
+!src/**
+!cpu/
+!cpu/Dockerfile
+!cpu/src/
+!cpu/src/**
+!triton/
+!triton/Dockerfile
+!triton/src/
+!triton/src/**
+**/__pycache__/**
