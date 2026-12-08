@@ -2,11 +2,13 @@ name: embeddingserver-triton
 
 services:
   triton:
-    image: embeddingserver-triton:dev
+    image: ghcr.io/philippegabriel/embeddingserver:triton.cpu-${EMBEDDING_IMAGE_TAG:-latest}
+    pull_policy: missing
     build:
       context: ..
       dockerfile: triton/Dockerfile.triton.cpu
     environment:
+      HF_TOKEN: ${HF_TOKEN:-}
       EMBEDDING_CONFIG: /config/model.json
       TRITON_ALLOW_GPU_METRICS: "false"
       EMBEDDING_THREADS: ${EMBEDDING_THREADS:-4}
@@ -17,7 +19,7 @@ services:
       - type: bind
         source: ${EMBEDDING_HF_HUB_CACHE:-${HOME}/.cache/huggingface/hub}
         target: /models
-        read_only: true
+        read_only: false
         bind:
           create_host_path: false
       - type: bind
@@ -35,7 +37,7 @@ services:
       test: [CMD, /usr/bin/python3, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/v2/health/ready', timeout=3)"]
       interval: 10s
       timeout: 5s
-      start_period: 120s
+      start_period: 30m
       retries: 3
     shm_size: 256m
     init: true

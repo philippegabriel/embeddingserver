@@ -1,10 +1,12 @@
 # Merge with triton/compose.triton.cpu.yaml; CPU and GPU servers use the same ports.
 services:
   triton:
-    image: embeddingserver-triton:gpu
+    image: ghcr.io/philippegabriel/embeddingserver:triton.quadroM2000M-${EMBEDDING_IMAGE_TAG:-latest}
+    pull_policy: missing
     build:
       dockerfile: triton/Dockerfile.triton.quadroM2000M
     environment:
+      HF_TOKEN: ${HF_TOKEN:-}
       EMBEDDING_DEVICE: cuda
       TRITON_MAX_BATCH_SIZE: ${TRITON_MAX_BATCH_SIZE:-4}
       # Experimental Maxwell support: the Python backend delegates kernels to PyTorch.

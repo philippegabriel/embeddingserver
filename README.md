@@ -31,28 +31,37 @@ Each implementation has its own `src/` package: `embeddingserver_cpu` and
 
 ## Prepare the model
 
-Download weights once using the Hugging Face CLI, outside the containers:
+Both containers check the configured model and pinned revision before starting.
+A complete cache is reused without network access. Missing or incomplete files
+are downloaded with the Hugging Face CLI; inference then loads the local snapshot.
+A failed download aborts startup. Weights and tokens are never part of an image.
+
+Create a writable persistent cache before starting Compose:
 
 ```bash
-hf download google/embeddinggemma-2 --revision 914f7f89142e33e77833254d9c9b90c3cef7303b
+mkdir -p "${HOME}/.cache/huggingface/hub"
 ```
 
-The default cache is `~/.cache/huggingface/hub`, mounted read-only. Missing weights
-fail startup rather than triggering a download. Copy `.env.example` to `.env` if
-settings need changing; `EMBEDDING_CONFIG` overrides should be absolute host paths.
-Run all commands below and in both implementation guides from the repository root.
-Docker build contexts remain the repository root.
+The default cache is `~/.cache/huggingface/hub`. Set `EMBEDDING_HF_HUB_CACHE` to
+another absolute host path if needed, and set `EMBEDDING_UID`/`EMBEDDING_GID` to
+its owner's numeric IDs. Export `HF_TOKEN` when model access requires authentication;
+never put it in a committed file. An optional `hf download` on the host can still
+prepopulate the cache. The model revision comes from `config/model.json`, or the
+absolute host file selected by `EMBEDDING_CONFIG`.
+
+Run all commands from the repository root. See [image publishing and deployment](DEPLOYMENT.md)
+for manual builds, pinned tags, private registry access and EC2 secret retrieval.
 
 ## Start one implementation
 
 ```bash
 # Original HTTP server, loopback port 8090
-docker compose -f cpu/compose.cpu.yaml build
-docker compose -f cpu/compose.cpu.yaml up -d --wait --wait-timeout 180
+docker compose -f cpu/compose.cpu.yaml pull
+docker compose -f cpu/compose.cpu.yaml up -d --wait --wait-timeout 1800
 
 # Or Triton: HTTP 8092, gRPC 8093, metrics 8094
-docker compose -f triton/compose.triton.cpu.yaml build
-docker compose -f triton/compose.triton.cpu.yaml up -d --wait --wait-timeout 180
+docker compose -f triton/compose.triton.cpu.yaml pull
+docker compose -f triton/compose.triton.cpu.yaml up -d --wait --wait-timeout 1800
 ```
 
 Use the corresponding `docker compose -f ... stop` or `down` command to stop it.

@@ -8,17 +8,17 @@ starts a separate Compose project.
 The encoder remains SentenceTransformers, FP32, the same pinned model and
 normalized 256-dimensional vectors. No ONNX export or TensorRT conversion is
 involved. NVIDIA supplies the scheduler, dynamic batching, HTTP/gRPC transport,
-model readiness and metrics. Model weights are loaded once, offline, from the
-read-only Hugging Face cache.
+model readiness and metrics. Startup prepares the pinned revision with the Hugging Face CLI when needed, then
+loads weights once from the writable persistent Hugging Face cache.
 
 ## Run locally
 
-Download the pinned model as described in the root README. From the repository
-root:
+Create the cache and configure optional authentication as described in the
+[root README](../README.md). From the repository root:
 
 ```bash
-docker compose -f triton/compose.triton.cpu.yaml build
-docker compose -f triton/compose.triton.cpu.yaml up -d --wait --wait-timeout 180
+docker compose -f triton/compose.triton.cpu.yaml pull
+docker compose -f triton/compose.triton.cpu.yaml up -d --wait --wait-timeout 1800
 curl http://127.0.0.1:8092/v2/health/ready
 curl http://127.0.0.1:8092/v2/models/embedding/config
 ```
@@ -31,7 +31,9 @@ come from `uv.lock`; the Python backend and application share Python 3.12.
 The resulting image is about **1.35 GB**; see [image-size validation](image-size.md).
 
 Both Triton Dockerfiles use BuildKit cache mounts for uv downloads. Use the
-Compose build commands above (or Docker with BuildKit/buildx enabled). Only
+explicit `docker compose -f ... build` commands for development (or Docker with
+BuildKit/buildx enabled). Deployment pulls prebuilt images; see the
+[deployment guide](../DEPLOYMENT.md). Only
 `pyproject.toml` and `uv.lock` precede the dependency installation layer, so
 editing documentation or application sources does not repeat dependency downloads.
 Cache mounts remain on the build host and are not copied into the runtime image.
@@ -55,8 +57,8 @@ on the Docker host and configure its Docker runtime first. The graphics driver
 must already work (`nvidia-smi`). From the repository root:
 
 ```bash
-docker compose -f triton/compose.triton.cpu.yaml -f triton/compose.triton.quadroM2000M.yaml build
-docker compose -f triton/compose.triton.cpu.yaml -f triton/compose.triton.quadroM2000M.yaml up -d --wait --wait-timeout 180
+docker compose -f triton/compose.triton.cpu.yaml -f triton/compose.triton.quadroM2000M.yaml pull
+docker compose -f triton/compose.triton.cpu.yaml -f triton/compose.triton.quadroM2000M.yaml up -d --wait --wait-timeout 1800
 curl http://127.0.0.1:8092/v2/health/ready
 # Run the usual async check from the separate client/test environment.
 uv run --locked --group triton-client python -m embeddingserver_triton.check

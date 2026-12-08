@@ -1,10 +1,12 @@
 """Generate a Triton model repository from the same immutable model profile."""
 
 import json
+import logging
 import os
 from pathlib import Path
 from typing import Literal
 
+from embeddingserver.prepare import prepare_model
 from embeddingserver.settings import ModelConfiguration, load_settings
 
 
@@ -46,6 +48,8 @@ def main() -> None:
     """Create an ephemeral repository and replace this process with Triton."""
     directory = Path('/tmp/embeddingserver-models')
     settings = load_settings()
+    logging.basicConfig(level=logging.INFO)
+    prepare_model(settings)
     write_repository(directory, settings.model,
         int(os.environ.get('TRITON_MAX_BATCH_SIZE', '8')),
         int(os.environ.get('TRITON_QUEUE_DELAY_US', '2000')),

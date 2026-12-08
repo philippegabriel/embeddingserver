@@ -1,6 +1,7 @@
 """Offline FP32 inference, independent of HTTP and pipeline state."""
 
 import importlib
+import json
 import logging
 from pathlib import Path
 from typing import Protocol, TypedDict, cast
@@ -37,6 +38,17 @@ def cached_snapshot(settings: Settings) -> Path:
     if not ((snapshot / 'model.safetensors').is_file() or
             (snapshot / 'model.safetensors.index.json').is_file()):
         raise ValueError('Model snapshot is missing safetensors weights')
+    index = snapshot / 'model.safetensors.index.json'
+    if index.is_file():
+        try:
+            mapping = json.loads(index.read_text(encoding='utf-8'))['weight_map']
+            shards = set(mapping.values())
+            if not shards or any(not isinstance(name, str) or
+                    not (snapshot / name).resolve().is_relative_to(repository.resolve()) or
+                    not (snapshot / name).is_file() for name in shards):
+                raise ValueError('Missing model shards')
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            raise ValueError('Model snapshot has an incomplete safetensors index') from None
     return snapshot
 
 

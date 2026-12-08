@@ -39,7 +39,7 @@ COPY --from=application /app/project /app/project
 ENV PYTHONPATH=/app/project:/app/.venv/lib/python3.12/site-packages \
     PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     TOKENIZERS_PARALLELISM=false HF_HUB_DISABLE_TELEMETRY=1 \
-    HF_HUB_CACHE=/models HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+    HF_HOME=/tmp/huggingface HF_HUB_CACHE=/models HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 WORKDIR /app
 # Fail the build for missing shared libraries or a broken Python installation.
 RUN /usr/bin/python3 -c "import ctypes; ctypes.CDLL('/opt/tritonserver/lib/libtritonserver.so'); from transformers import PreTrainedModel"

@@ -1,0 +1,113 @@
+name: Build container images
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: Image variant to build and publish
+        required: true
+        default: all
+        type: choice
+        options: [all, cpu, triton.cpu, triton.quadroM2000M]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-images-${{ github.ref }}-${{ inputs.variant }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    outputs:
+      variants: ${{ steps.matrix.outputs.variants }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          version: '0.13.9'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Validate source
+        run: |
+          uv sync --locked --group test
+          uv run --locked --group test pyright
+          uv run --locked --group test python -m unittest discover -s tests
+          uv run --locked --group test python -m unittest discover -s cpu/tests
+          uv run --locked --group test python -m unittest discover -s triton/tests
+      - name: Select variants
+        id: matrix
+        env:
+          VARIANT: ${{ inputs.variant }}
+        run: |
+          case "$VARIANT" in
+            all) echo 'variants=["cpu","triton.cpu","triton.quadroM2000M"]' >> "$GITHUB_OUTPUT" ;;
+            cpu|triton.cpu|triton.quadroM2000M)
+              printf 'variants=["%s"]\n' "$VARIANT" >> "$GITHUB_OUTPUT" ;;
+            *) exit 1 ;;
+          esac
+
+  publish:
+    needs: validate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.validate.outputs.variants) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Prepare image names and build space
+        id: image
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          # These are unused SDKs on this disposable GitHub-hosted runner.
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          df -h /
+          repository="ghcr.io/${GITHUB_REPOSITORY,,}"
+          if [ "$VARIANT" = cpu ]; then
+            echo 'dockerfile=cpu/Dockerfile.cpu' >> "$GITHUB_OUTPUT"
+          else
+            echo "dockerfile=triton/Dockerfile.$VARIANT" >> "$GITHUB_OUTPUT"
+          fi
+          {
+            echo 'tags<<END_TAGS'
+            echo "$repository:$VARIANT-$GITHUB_SHA"
+            if [ "$GITHUB_REF" = refs/heads/main ]; then
+              echo "$repository:$VARIANT-latest"
+            fi
+            echo END_TAGS
+          } >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and publish
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: ${{ steps.image.outputs.dockerfile }}
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.image.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.variant }}
+          cache-to: type=gha,mode=min,scope=${{ matrix.variant }}
+      - name: Record published image
+        env:
+          TAGS: ${{ steps.image.outputs.tags }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          printf '### Published images\n```text\n%s\n```\nDigest: `%s`\n' "$TAGS" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"

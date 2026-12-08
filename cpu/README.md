@@ -16,26 +16,23 @@ The default profile uses `google/embeddinggemma-2`, pinned revision
 
 The root repository was initialized with `uv init`; dependencies are managed in
 `pyproject.toml` and frozen in `uv.lock`. Model weights are kept outside the image.
-Download the pinned model with the Hugging Face CLI as your normal user:
+At startup, the container uses the Hugging Face CLI to download the pinned revision
+if the writable cache is incomplete. Complete cached models load without network
+access. Create `~/.cache/huggingface/hub` first, and export `HF_TOKEN` if required.
+See the [deployment guide](../DEPLOYMENT.md) for authentication and local builds.
+Set `EMBEDDING_HF_HUB_CACHE` to another absolute host cache path when needed,
+and set `EMBEDDING_UID`/`EMBEDDING_GID` to its owner's IDs.
 
 ```bash
-hf download google/embeddinggemma-2 --revision 914f7f89142e33e77833254d9c9b90c3cef7303b
-```
-
-The standard cache is `~/.cache/huggingface/hub`. Compose mounts it read-only.
-If needed, copy `.env.example` to `.env` and set `EMBEDDING_HF_HUB_CACHE` to
-another absolute host cache path. Set `EMBEDDING_UID` and `EMBEDDING_GID` to
-`id -u` and `id -g` when they differ from 1000.
-
-```bash
-docker compose -f cpu/compose.cpu.yaml build
-docker compose -f cpu/compose.cpu.yaml up -d --wait --wait-timeout 180
+mkdir -p "${HOME}/.cache/huggingface/hub"
+docker compose -f cpu/compose.cpu.yaml pull
+docker compose -f cpu/compose.cpu.yaml up -d --wait --wait-timeout 1800
 curl http://127.0.0.1:8090/health/ready
 ```
 
-The model loads during startup, before the service becomes ready. Missing cache
-files fail startup; the server never downloads models or silently changes the
-requested revision. The first release supports Linux x86-64.
+The server is ready only after download and model loading finish. Download failures
+stop startup; the server never substitutes another model revision. Published
+images target Linux x86-64.
 
 ```bash
 curl http://127.0.0.1:8090/v1/embeddings \
