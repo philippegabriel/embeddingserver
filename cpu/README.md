@@ -28,8 +28,8 @@ another absolute host cache path. Set `EMBEDDING_UID` and `EMBEDDING_GID` to
 `id -u` and `id -g` when they differ from 1000.
 
 ```bash
-docker compose -f cpu/compose.yaml build
-docker compose -f cpu/compose.yaml up -d --wait --wait-timeout 180
+docker compose -f cpu/compose.cpu.yaml build
+docker compose -f cpu/compose.cpu.yaml up -d --wait --wait-timeout 180
 curl http://127.0.0.1:8090/health/ready
 ```
 
@@ -107,8 +107,8 @@ interface is required for that deployment.
 ## Stop and failure behaviour
 
 ```bash
-docker compose -f cpu/compose.yaml stop
-docker compose -f cpu/compose.yaml down
+docker compose -f cpu/compose.cpu.yaml stop
+docker compose -f cpu/compose.cpu.yaml down
 ```
 
 Normal container/process shutdown releases the model. There is no HTTP shutdown

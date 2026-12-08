@@ -1,9 +1,9 @@
-# Merge with triton/compose.yaml; CPU and GPU servers use the same ports.
+# Merge with triton/compose.triton.cpu.yaml; CPU and GPU servers use the same ports.
 services:
   triton:
     image: embeddingserver-triton:gpu
     build:
-      dockerfile: triton/Dockerfile.gpu
+      dockerfile: triton/Dockerfile.triton.quadroM2000M
     environment:
       EMBEDDING_DEVICE: cuda
       TRITON_MAX_BATCH_SIZE: ${TRITON_MAX_BATCH_SIZE:-4}

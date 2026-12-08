@@ -5,7 +5,7 @@ services:
     image: embeddingserver-triton:dev
     build:
       context: ..
-      dockerfile: triton/Dockerfile
+      dockerfile: triton/Dockerfile.triton.cpu
     environment:
       EMBEDDING_CONFIG: /config/model.json
       TRITON_ALLOW_GPU_METRICS: "false"

@@ -37,6 +37,6 @@ jobs:
           uv run --locked --group test python -m unittest discover -s triton/tests
       - name: Validate Compose
         run: |
-          docker compose -f cpu/compose.yaml config --quiet
-          docker compose -f triton/compose.yaml config --quiet
-          docker compose -f triton/compose.yaml -f triton/compose.gpu.yaml config --quiet
+          docker compose -f cpu/compose.cpu.yaml config --quiet
+          docker compose -f triton/compose.triton.cpu.yaml config --quiet
+          docker compose -f triton/compose.triton.cpu.yaml -f triton/compose.triton.quadroM2000M.yaml config --quiet

@@ -1,7 +1,7 @@
 # Triton embedding server
 
 This alternative deployment uses NVIDIA Triton instead of FastAPI/Uvicorn. The
-original HTTP prototype remains available through `cpu/compose.yaml`. Neither service
+original HTTP prototype remains available through `cpu/compose.cpu.yaml`. Neither service
 is connected to Airflow yet. Do not combine the two Compose files: this file
 starts a separate Compose project.
 
@@ -17,8 +17,8 @@ Download the pinned model as described in the root README. From the repository
 root:
 
 ```bash
-docker compose -f triton/compose.yaml build
-docker compose -f triton/compose.yaml up -d --wait --wait-timeout 180
+docker compose -f triton/compose.triton.cpu.yaml build
+docker compose -f triton/compose.triton.cpu.yaml up -d --wait --wait-timeout 180
 curl http://127.0.0.1:8092/v2/health/ready
 curl http://127.0.0.1:8092/v2/models/embedding/config
 ```
@@ -55,16 +55,16 @@ on the Docker host and configure its Docker runtime first. The graphics driver
 must already work (`nvidia-smi`). From the repository root:
 
 ```bash
-docker compose -f triton/compose.yaml -f triton/compose.gpu.yaml build
-docker compose -f triton/compose.yaml -f triton/compose.gpu.yaml up -d --wait --wait-timeout 180
+docker compose -f triton/compose.triton.cpu.yaml -f triton/compose.triton.quadroM2000M.yaml build
+docker compose -f triton/compose.triton.cpu.yaml -f triton/compose.triton.quadroM2000M.yaml up -d --wait --wait-timeout 180
 curl http://127.0.0.1:8092/v2/health/ready
 # Run the usual async check from the separate client/test environment.
 uv run --locked --group triton-client python -m embeddingserver_triton.check
-docker compose -f triton/compose.yaml -f triton/compose.gpu.yaml down
+docker compose -f triton/compose.triton.cpu.yaml -f triton/compose.triton.quadroM2000M.yaml down
 ```
 
 Stop the CPU Triton deployment before switching: these variants share the Compose
-service name and ports. `compose.gpu.yaml` is an override, not a standalone file.
+service name and ports. `compose.triton.quadroM2000M.yaml` is an override, not a standalone file.
 It reserves GPU 0 and sets `EMBEDDING_DEVICE=cuda`. The GPU default maximum batch
 size is 4, unless `TRITON_MAX_BATCH_SIZE` is explicitly set (including in `.env`).
 Long padded batches can exceed GPU memory; lower this setting if inference runs
@@ -168,8 +168,8 @@ can introduce small floating-point differences.
 ```bash
 curl http://127.0.0.1:8092/v2/models/embedding/stats
 curl http://127.0.0.1:8094/metrics
-docker compose -f triton/compose.yaml logs triton
-docker compose -f triton/compose.yaml down
+docker compose -f triton/compose.triton.cpu.yaml logs triton
+docker compose -f triton/compose.triton.cpu.yaml down
 ```
 
 Ports bind to loopback and no authentication is configured. Remote deployment
@@ -183,7 +183,7 @@ NVIDIA runtime, weights, PyTorch or GPU:
 ```bash
 uv run --locked --group test pyright
 uv run --locked --group test python -m unittest discover -s triton/tests
-docker compose -f triton/compose.yaml config --quiet
+docker compose -f triton/compose.triton.cpu.yaml config --quiet
 ```
 
 GPU compatibility references: [Triton 24.12 release notes](https://docs.nvidia.com/deeplearning/triton-inference-server/release-notes/rel-24-12.html),

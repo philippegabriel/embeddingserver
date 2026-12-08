@@ -47,12 +47,12 @@ Docker build contexts remain the repository root.
 
 ```bash
 # Original HTTP server, loopback port 8090
-docker compose -f cpu/compose.yaml build
-docker compose -f cpu/compose.yaml up -d --wait --wait-timeout 180
+docker compose -f cpu/compose.cpu.yaml build
+docker compose -f cpu/compose.cpu.yaml up -d --wait --wait-timeout 180
 
 # Or Triton: HTTP 8092, gRPC 8093, metrics 8094
-docker compose -f triton/compose.yaml build
-docker compose -f triton/compose.yaml up -d --wait --wait-timeout 180
+docker compose -f triton/compose.triton.cpu.yaml build
+docker compose -f triton/compose.triton.cpu.yaml up -d --wait --wait-timeout 180
 ```
 
 Use the corresponding `docker compose -f ... stop` or `down` command to stop it.
@@ -78,9 +78,9 @@ uv run --locked --group test pyright
 uv run --locked --group test python -m unittest discover -s tests
 uv run --locked --group test python -m unittest discover -s cpu/tests
 uv run --locked --group test python -m unittest discover -s triton/tests
-docker compose -f cpu/compose.yaml config --quiet
-docker compose -f triton/compose.yaml config --quiet
-docker compose -f triton/compose.yaml -f triton/compose.gpu.yaml config --quiet
+docker compose -f cpu/compose.cpu.yaml config --quiet
+docker compose -f triton/compose.triton.cpu.yaml config --quiet
+docker compose -f triton/compose.triton.cpu.yaml -f triton/compose.triton.quadroM2000M.yaml config --quiet
 ```
 
 Tests inject fake encoders and a fake Triton interface; no NVIDIA runtime, GPU or

@@ -5,12 +5,12 @@
 !src/
 !src/**
 !cpu/
-!cpu/Dockerfile
+!cpu/Dockerfile.cpu
 !cpu/src/
 !cpu/src/**
 !triton/
-!triton/Dockerfile
-!triton/Dockerfile.gpu
+!triton/Dockerfile.triton.cpu
+!triton/Dockerfile.triton.quadroM2000M
 !triton/src/
 !triton/src/**
 **/__pycache__/**
