@@ -9,7 +9,7 @@ from embeddingserver_triton.launch import write_repository
 
 
 def main() -> None:
-    """Advertise the fixed compiled limit and start Triton with strict readiness."""
+    """Advertise the largest compiled bucket limit and start Triton with strict readiness."""
     profile = ModelConfiguration.model_validate_json(Path('/opt/embeddingserver/profile.json').read_text(
         encoding='utf-8'))
     directory = Path('/tmp/embeddingserver-models')

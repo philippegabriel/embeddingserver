@@ -1,4 +1,4 @@
-"""Fixed-shape NeuronX inference behind Triton's existing text protocol."""
+"""Bucketed NeuronX inference behind Triton's existing text protocol."""
 
 import importlib
 import json
@@ -12,14 +12,16 @@ from embeddingserver_triton.backend import TritonPythonModel as TextBackend
 
 CORE_COUNT = 2
 BATCH_SIZE = 4
-SEQUENCE_LENGTH = 384
+SEQUENCE_LENGTHS = [384, 1024]
+MAX_TOKENS = SEQUENCE_LENGTHS[-1]
 DIMENSIONS = 256
 
 
 class CompilationMetadata(TypedDict):
     revision: str
     batch_size: int
-    sequence_length: int
+    sequence_lengths: list[int]
+    bucketing: str
     dimensions: int
     dtype: str
     status: str
@@ -32,10 +34,11 @@ class Inf2Encoder:
         metadata = cast(CompilationMetadata, json.loads(
             (directory / 'compilation-result.json').read_text(encoding='utf-8')))
         if (metadata['revision'] != profile.revision or metadata['batch_size'] != BATCH_SIZE
-                or metadata['sequence_length'] != SEQUENCE_LENGTH
+                or metadata['sequence_lengths'] != SEQUENCE_LENGTHS
+                or metadata['bucketing'] != 'torch_neuronx.bucket_model_trace'
                 or metadata['dimensions'] != DIMENSIONS or metadata['dtype'] != 'float32'
                 or profile.precision != 'float32' or profile.dimensions != DIMENSIONS
-                or profile.max_tokens != SEQUENCE_LENGTH or not profile.normalized):
+                or profile.max_tokens != MAX_TOKENS or not profile.normalized):
             raise ValueError('Compiled artifact differs from the configured Inf2 profile')
         tokenizers = importlib.import_module('tokenizers')
         self.tokenizer = tokenizers.Tokenizer.from_file(str(directory / 'tokenizer/tokenizer.json'))
@@ -62,19 +65,21 @@ class Inf2Encoder:
         """Count special tokens too; reject overlength text before hardware inference."""
         lengths = [len(value.ids) for value in self.tokenizer.encode_batch(texts)]
         for index, length in enumerate(lengths):
-            if length > SEQUENCE_LENGTH:
+            if length > MAX_TOKENS:
                 raise InputTooLong(f'input[{index}] has {length} tokens; '
-                                   f'this experimental Inf2 image supports {SEQUENCE_LENGTH}')
+                                   f'this Inf2 image supports {MAX_TOKENS}')
         return lengths
 
     def encode(self, texts: list[str]) -> EncodedBatch:
-        """Pad token sequences and batch rows to the compiled shape; return real rows only."""
+        """Pad rows to the longest input; the native AWS kernel selects the compiled bucket."""
         if not 1 <= len(texts) <= BATCH_SIZE:
             raise ValueError(f'Inf2 accepts 1 to {BATCH_SIZE} texts per inference batch')
         lengths = self.validate_inputs(texts)
         encoded = self.tokenizer.encode_batch(texts)
-        ids = [value.ids + [self.pad_id] * (SEQUENCE_LENGTH - len(value.ids)) for value in encoded]
-        masks = [value.attention_mask + [0] * (SEQUENCE_LENGTH - len(value.ids)) for value in encoded]
+        # Pass the real maximum length to AWS's scripted bucket kernel, not a fixed 1024.
+        width = max(lengths)
+        ids = [value.ids + [self.pad_id] * (width - len(value.ids)) for value in encoded]
+        masks = [value.attention_mask + [0] * (width - len(value.ids)) for value in encoded]
         # Duplicate a valid row: an all-padding dummy row may produce invalid pooling.
         ids.extend([ids[-1]] * (BATCH_SIZE - len(ids)))
         masks.extend([masks[-1]] * (BATCH_SIZE - len(masks)))

@@ -40,3 +40,4 @@ jobs:
           docker compose -f cpu/compose.cpu.yaml config --quiet
           docker compose -f triton/compose.triton.cpu.yaml config --quiet
           docker compose -f triton/compose.triton.cpu.yaml -f triton/compose.triton.quadroM2000M.yaml config --quiet
+          docker compose -f triton/compose.triton.inf2.yaml config --quiet

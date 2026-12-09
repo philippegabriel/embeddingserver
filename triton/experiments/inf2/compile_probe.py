@@ -1,4 +1,4 @@
-"""Validate standalone tokenization and package a fixed-shape Inf2 TorchScript model."""
+"""Validate standalone tokenization and package a bucketed Inf2 TorchScript model."""
 
 import argparse
 import importlib.metadata
@@ -15,6 +15,8 @@ from sentence_transformers import SentenceTransformer
 from tokenizers import Tokenizer
 from transformers import AutoTokenizer
 
+from buckets import BATCH_SIZE, SEQUENCE_LENGTHS, get_bucket_kernel
+
 REVISION = '914f7f89142e33e77833254d9c9b90c3cef7303b'
 SNAPSHOT = Path('/models/models--google--embeddinggemma-2/snapshots') / REVISION
 OUTPUT = Path('/output')
@@ -30,7 +32,8 @@ class TokenizerResult(TypedDict):
 class CompilationResult(TypedDict):
     revision: str
     batch_size: int
-    sequence_length: int
+    sequence_lengths: list[int]
+    bucketing: str
     dimensions: int
     dtype: str
     cpu_reference_max_difference: float
@@ -62,7 +65,7 @@ def validate_tokenizer() -> None:
         'query: recherche historique', 'title: none | text: Une description.',
         'Une phrase très longue. ' * 500, '0123456789 https://exemple.fr/test?a=1']
     comparisons = 0
-    for length in (64, 384):
+    for length in (64, *SEQUENCE_LENGTHS):
         standalone.enable_truncation(max_length=length)
         standalone.enable_padding(length=length, direction='right',
             pad_id=reference.pad_token_id, pad_token=reference.pad_token)
@@ -86,42 +89,79 @@ def validate_tokenizer() -> None:
         shutil.copyfile(SNAPSHOT / name, destination / name)
 
 
-def compile_model() -> None:
-    """Cross-compile batch 4 x 384, then save a TorchScript artifact without executing it."""
-    torch.set_num_threads(4)
-    torch.set_num_interop_threads(1)
+def load_wrapper() -> tuple[EmbeddingWrapper, dict[torch.Tensor, int]]:
+    """Build the same pinned encoder for each native Neuron compilation bucket."""
     model = SentenceTransformer(str(SNAPSHOT), local_files_only=True, device='cpu',
         config_kwargs={'vision_config': None, 'audio_config': None},
         model_kwargs={'dtype': torch.float32, 'attn_implementation': 'eager'})
     model.eval()
+    return EmbeddingWrapper(model).eval(), {}
+
+
+def validate_bucket_kernel(pad_id: int) -> None:
+    """Check scripted shape selection, masks, boundary rejection and token preservation."""
+    kernel = get_bucket_kernel()
+    for length, size, index in ((1, 384, 0), (383, 384, 0), (384, 384, 0),
+                                (385, 1024, 1), (1023, 1024, 1), (1024, 1024, 1)):
+        ids = torch.arange(length).repeat(4, 1)
+        masks = torch.ones_like(ids)
+        padded, selected = kernel([ids, masks], pad_id)
+        assert int(selected.item()) == index
+        assert tuple(padded[0].shape) == (4, size)
+        assert torch.equal(padded[0][:, :length], ids)
+        assert torch.all(padded[0][:, length:] == pad_id)
+        assert torch.equal(padded[1][:, :length], masks)
+        assert torch.all(padded[1][:, length:] == 0)
+    for shape in ((4, 0), (4, 1025), (3, 384)):
+        try:
+            kernel([torch.zeros(shape, dtype=torch.int64)] * 2, pad_id)
+        except torch.jit.Error:
+            pass
+        else:
+            raise AssertionError(f'Bucket kernel accepted unsupported shape {shape}')
+
+
+def compile_model() -> None:
+    """Cross-compile 384/1024 buckets into one native AWS model on a CPU host."""
+    torch.set_num_threads(4)
+    torch.set_num_interop_threads(1)
+    wrapper, _ = load_wrapper()
+    model = wrapper.model
+    pad_id = model.tokenizer.pad_token_id
+    validate_bucket_kernel(pad_id)
     texts = ['title: none | text: Le général de Gaulle pendant la guerre.',
         'title: Histoire | text: La Résistance et les événements de juin 1940.',
         'title: Sciences | text: Une émission sur les découvertes scientifiques.',
         'title: Archives | text: ' + 'Les témoins racontent leurs souvenirs de la guerre. ' * 20]
-    tokens = model.tokenizer(texts, padding='max_length', max_length=384,
-        truncation=False, return_tensors='pt')
-    inputs = (tokens['input_ids'], tokens['attention_mask'])
-    if inputs[0].shape != (4, 384):
-        raise ValueError('Reference texts exceed the fixed compilation shape')
-    wrapper = EmbeddingWrapper(model).eval()
-    with torch.inference_mode():
-        actual = wrapper(*inputs).numpy()
-        expected = model.encode(texts, prompt='', truncate_dim=256,
-            normalize_embeddings=True, show_progress_bar=False)
-    difference = float(np.max(np.abs(actual - expected)))
-    if difference > 1e-5 or actual.shape != (4, 256) or not np.isfinite(actual).all():
-        raise AssertionError('CPU wrapper differs from the reference encoder')
-    np.save(OUTPUT / 'cpu-reference.npy', actual)
-    print(f'CPU reference max difference: {difference}; compiling', flush=True)
+    examples: list[tuple[torch.Tensor, torch.Tensor]] = []
+    difference = 0.0
+    for length in SEQUENCE_LENGTHS:
+        tokens = model.tokenizer(texts, padding='max_length', max_length=length,
+            truncation=False, return_tensors='pt')
+        inputs = (tokens['input_ids'], tokens['attention_mask'])
+        if inputs[0].shape != (BATCH_SIZE, length):
+            raise ValueError('Reference texts exceed the compilation shape')
+        examples.append(inputs)
+        with torch.inference_mode():
+            actual = wrapper(*inputs).numpy()
+            expected = model.encode(texts, prompt='', truncate_dim=256,
+                normalize_embeddings=True, show_progress_bar=False)
+        difference = max(difference, float(np.max(np.abs(actual - expected))))
+        if difference > 1e-5 or actual.shape != (BATCH_SIZE, 256) or not np.isfinite(actual).all():
+            raise AssertionError('CPU wrapper differs from the reference encoder')
+    print(f'CPU reference max difference: {difference}; compiling native buckets', flush=True)
     started = time.monotonic()
-    compiled = torch_neuronx.trace(wrapper, inputs, cpu_backend=True,
+    configuration = torch_neuronx.BucketModelConfig(get_bucket_kernel,
+        bucket_kernel_constant_args=(pad_id,))
+    # The pinned AWS implementation uses CPU HLO tracing internally for every bucket.
+    compiled = torch_neuronx.bucket_model_trace(load_wrapper, examples, configuration,
         compiler_workdir=str(OUTPUT / 'compiler'),
         compiler_args=['--auto-cast', 'none', '--target', 'inf2'])
-    artifact = OUTPUT / 'embedding-inf2-b4-s384.pt'
+    artifact = OUTPUT / 'model.pt'
     compiled.save(str(artifact))
-    result: CompilationResult = {'revision': REVISION, 'batch_size': 4,
-        'sequence_length': 384, 'dimensions': 256, 'dtype': 'float32',
-        'cpu_reference_max_difference': difference,
+    result: CompilationResult = {'revision': REVISION, 'batch_size': BATCH_SIZE,
+        'sequence_lengths': SEQUENCE_LENGTHS, 'bucketing': 'torch_neuronx.bucket_model_trace',
+        'dimensions': 256, 'dtype': 'float32', 'cpu_reference_max_difference': difference,
         'compile_seconds': time.monotonic() - started,
         'artifact_bytes': artifact.stat().st_size,
         'status': 'torchscript_saved_not_hardware_validated',
