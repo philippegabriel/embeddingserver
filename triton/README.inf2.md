@@ -132,6 +132,8 @@ The London Inf2 Spot test passed numerical agreement, partial batches and
 overlength rejection, reaching 81–85 real chunks/s on one Neuron core. See
 [the measured validation report](validation-inf2-serving.md) for methodology and limits.
 
-The image now defaults to two workers. No recompilation is required. The report
-above measures the earlier one-worker image; two-core execution and throughput
-have not yet been validated on Inf2 hardware.
+The published image defaults to two workers. A subsequent London Spot test
+validated both physical cores and measured 139.3 real chunks/s in sustained
+four-text-request passes, versus 85.1 with one worker using the same image. See
+[the published-image validation report](validation-inf2-published.md) for the
+controlled comparison, workload limits and complete results.
