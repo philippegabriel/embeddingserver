@@ -72,14 +72,15 @@ class Inf2Tests(unittest.TestCase):
         self.root = Path(self.directory.name)
         self.profile = load_settings().model.model_copy(update={'max_tokens': 1024})
         self.metadata: CompilationMetadata = {'revision': self.profile.revision, 'batch_size': 4,
-            'sequence_lengths': [384, 1024], 'bucketing': 'torch_neuronx.bucket_model_trace', 'dimensions': 256, 'dtype': 'float32',
+            'sequence_lengths': [384, 1024], 'bucketing': 'independent', 'dimensions': 256, 'dtype': 'float32',
             'status': 'torchscript_saved_not_hardware_validated'}
         (self.root / 'compilation-result.json').write_text(json.dumps(self.metadata))
         (self.root / 'tokenizer').mkdir()
         (self.root / 'tokenizer/tokenizer_config.json').write_text(
             json.dumps({'padding_side': 'right', 'pad_token': '<pad>'}))
-        self.model = FakeModel()
-        torch = SimpleNamespace(jit=SimpleNamespace(load=lambda path: self.model),
+        self.models = {length: FakeModel() for length in (384, 1024)}
+        self.model = self.models[384]
+        torch = SimpleNamespace(jit=SimpleNamespace(load=lambda path: self.models[int(Path(path).stem.split('-')[1])]),
             set_num_threads=lambda count: None, int64=np.int64,
             tensor=lambda values, dtype: np.asarray(values, dtype=dtype),
             inference_mode=nullcontext)
@@ -132,14 +133,14 @@ class Inf2Tests(unittest.TestCase):
     def test_partial_batches_pad_and_keep_only_real_outputs(self) -> None:
         """Every 1–4 input batch uses the fixed shape and preserves real row ordering."""
         encoder = Inf2Encoder(self.root, self.profile)
-        self.assertEqual(self.placements, [(self.model, 0)])
+        self.assertEqual(self.placements, [(self.models[384], 0), (self.models[1024], 0)])
         for size in (1, 2, 3, 4):
             with self.subTest(size=size):
                 texts = ['x' * index for index in range(1, size + 1)]
                 result = encoder.encode(texts)
                 ids, masks = self.model.calls[-1]
-                self.assertEqual(ids.shape, (4, size + 1))
-                self.assertEqual(masks.shape, (4, size + 1))
+                self.assertEqual(ids.shape, (4, 384))
+                self.assertEqual(masks.shape, (4, 384))
                 self.assertEqual(ids.dtype, np.int64)
                 self.assertEqual(result['prompt_tokens'], sum(len(text) + 1 for text in texts))
                 self.assertEqual(np.asarray(result['vectors']).shape, (size, 256))
@@ -154,20 +155,26 @@ class Inf2Tests(unittest.TestCase):
                     np.testing.assert_array_equal(masks[index], masks[size - 1])
 
     def test_bucket_boundaries_and_mixed_lengths_preserve_real_width(self) -> None:
-        """Pass true sequence widths to the native kernel, including the longer bucket."""
+        """Choose the smallest fitting model, including mixed and partial batches."""
         encoder = Inf2Encoder(self.root, self.profile)
         for length in (384, 385, 1024):
             for size in (1, 2, 3, 4):
                 texts = ['x'] * (size - 1) + ['x' * (length - 1)]
+                width = 384 if length <= 384 else 1024
+                selected = self.models[width]
+                other = self.models[1024 if width == 384 else 384]
+                other_calls = len(other.calls)
                 result = encoder.encode(texts)
-                ids, masks = self.model.calls[-1]
-                self.assertEqual(ids.shape, (4, length))
-                self.assertEqual(masks.shape, (4, length))
+                ids, masks = selected.calls[-1]
+                self.assertEqual(len(other.calls), other_calls)
+                self.assertEqual(ids.shape, (4, width))
+                self.assertEqual(masks.shape, (4, width))
                 self.assertEqual(len(result['vectors']), size)
                 self.assertEqual(result['prompt_tokens'], 2 * (size - 1) + length)
                 for row in range(size - 1):
                     self.assertTrue(np.all(masks[row, 2:] == 0))
-                self.assertTrue(np.all(masks[size - 1] == 1))
+                self.assertTrue(np.all(masks[size - 1, :length] == 1))
+                self.assertTrue(np.all(masks[size - 1, length:] == 0))
 
     def test_overlength_and_invalid_batch_sizes_never_execute(self) -> None:
         """Reject input outside the compiled contract instead of truncating it."""
@@ -177,7 +184,7 @@ class Inf2Tests(unittest.TestCase):
                 encoder.encode(texts)
         with self.assertRaises(InputTooLong):
             encoder.encode(['x' * 1024])
-        self.assertEqual(self.model.calls, [])
+        self.assertTrue(all(not model.calls for model in self.models.values()))
         self.assertEqual(encoder.validate_inputs(['x' * 1023]), [1024])
 
     def test_incompatible_artifact_is_rejected_before_loading(self) -> None:

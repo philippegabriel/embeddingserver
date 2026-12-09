@@ -35,7 +35,7 @@ class Inf2Encoder:
             (directory / 'compilation-result.json').read_text(encoding='utf-8')))
         if (metadata['revision'] != profile.revision or metadata['batch_size'] != BATCH_SIZE
                 or metadata['sequence_lengths'] != SEQUENCE_LENGTHS
-                or metadata['bucketing'] != 'torch_neuronx.bucket_model_trace'
+                or metadata['bucketing'] != 'independent'
                 or metadata['dimensions'] != DIMENSIONS or metadata['dtype'] != 'float32'
                 or profile.precision != 'float32' or profile.dimensions != DIMENSIONS
                 or profile.max_tokens != MAX_TOKENS or not profile.normalized):
@@ -58,11 +58,14 @@ class Inf2Encoder:
         importlib.import_module('setuptools')
         neuronx = importlib.import_module('torch_neuronx')
         self.torch.set_num_threads(2)
-        self.model = self.torch.jit.load(str(directory / 'model.pt'))
-        # Native buckets store shared weights outside the NEFF executables. Keep them
-        # on the worker's only visible core instead of copying them on every request.
-        neuronx.move_trace_to_device(self.model, 0)
-        self.model.eval()
+        self.models = {}
+        for length in SEQUENCE_LENGTHS:
+            model = self.torch.jit.load(str(directory / f'model-{length}.pt'))
+            # Each independent graph has external weights. Place both replicas on
+            # this worker's only visible core once, before accepting requests.
+            neuronx.move_trace_to_device(model, 0)
+            model.eval()
+            self.models[length] = model
 
     def validate_inputs(self, texts: list[str]) -> list[int]:
         """Count special tokens too; reject overlength text before hardware inference."""
@@ -74,20 +77,19 @@ class Inf2Encoder:
         return lengths
 
     def encode(self, texts: list[str]) -> EncodedBatch:
-        """Pad rows to the longest input; the native AWS kernel selects the compiled bucket."""
+        """Select a compiled shape, pad without truncation, and preserve output row order."""
         if not 1 <= len(texts) <= BATCH_SIZE:
             raise ValueError(f'Inf2 accepts 1 to {BATCH_SIZE} texts per inference batch')
         lengths = self.validate_inputs(texts)
         encoded = self.tokenizer.encode_batch(texts)
-        # Pass the real maximum length to AWS's scripted bucket kernel, not a fixed 1024.
-        width = max(lengths)
+        width = next(length for length in SEQUENCE_LENGTHS if max(lengths) <= length)
         ids = [value.ids + [self.pad_id] * (width - len(value.ids)) for value in encoded]
         masks = [value.attention_mask + [0] * (width - len(value.ids)) for value in encoded]
         # Duplicate a valid row: an all-padding dummy row may produce invalid pooling.
         ids.extend([ids[-1]] * (BATCH_SIZE - len(ids)))
         masks.extend([masks[-1]] * (BATCH_SIZE - len(masks)))
         with self.torch.inference_mode():
-            vectors = self.model(self.torch.tensor(ids, dtype=self.torch.int64),
+            vectors = self.models[width](self.torch.tensor(ids, dtype=self.torch.int64),
                                  self.torch.tensor(masks, dtype=self.torch.int64))
         values = vectors.detach().cpu().numpy()[:len(texts)]
         return {'vectors': cast(list[list[float]], values.tolist()), 'prompt_tokens': sum(lengths)}

@@ -11,7 +11,147 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  compile-build-publish:
+  compile-384:
+    name: Compile 384-token model at O2
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          version: '0.13.9'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Prepare build space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          df -h /
+      - name: Build CPU cross-compilation environment
+        run: docker build --build-arg COMPILER_UID="$(id -u)" -t embeddingserver-inf2-compiler triton/experiments/inf2
+      - name: Download pinned model with Hugging Face CLI
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          test -n "$HF_TOKEN" || { echo 'Configure the HF_TOKEN repository secret first.' >&2; exit 1; }
+          model=$(uv run --locked --group test python -c 'from embeddingserver.settings import load_settings; print(load_settings().model.model_id)')
+          revision=$(uv run --locked --group test python -c 'from embeddingserver.settings import load_settings; print(load_settings().model.revision)')
+          uvx --from huggingface-hub==1.33.0 hf download "$model" --revision "$revision" \
+            --cache-dir "$RUNNER_TEMP/inf2-model"
+          snapshot="$RUNNER_TEMP/inf2-model/models--${model//\//--}/snapshots/$revision"
+          test -s "$snapshot/tokenizer.json"
+          test -s "$snapshot/chat_template.jinja"
+      - name: Compile independently with bounded memory
+        run: |
+          mkdir -p triton/artifacts/inf2
+          set +e
+          docker run --name inf2-compile --network none --cpus 4 --memory 14g --memory-swap 16g \
+            --user "$(id -u):$(id -g)" --env HOME=/tmp --workdir /output \
+            --mount type=bind,src="$RUNNER_TEMP/inf2-model",dst=/models,readonly \
+            --mount type=bind,src="$PWD/triton/experiments/inf2",dst=/work,readonly \
+            --mount type=bind,src="$PWD/triton/artifacts/inf2",dst=/output \
+            --entrypoint python embeddingserver-inf2-compiler -u /work/compile_standalone.py \
+            --sequence-length 384 2>&1 | tee triton/artifacts/inf2/compile.log
+          status=${PIPESTATUS[0]}
+          docker inspect inf2-compile > triton/artifacts/inf2/container.json
+          docker rm inf2-compile
+          exit "$status"
+      - name: Transfer compiled model to image job
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: inf2-model-384
+          path: |
+            triton/artifacts/inf2/model.pt
+            triton/artifacts/inf2/compilation-result.json
+            triton/artifacts/inf2/tokenizer/
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 1
+      - name: Save compiler diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: inf2-evidence-384
+          path: |
+            triton/artifacts/inf2/compilation-result.json
+            triton/artifacts/inf2/tokenizer-result.json
+            triton/artifacts/inf2/compile.log
+            triton/artifacts/inf2/container.json
+          if-no-files-found: ignore
+          retention-days: 14
+  compile-1024:
+    name: Compile 1024-token model at O2
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          version: '0.13.9'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Prepare build space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          df -h /
+      - name: Build CPU cross-compilation environment
+        run: docker build --build-arg COMPILER_UID="$(id -u)" -t embeddingserver-inf2-compiler triton/experiments/inf2
+      - name: Download pinned model with Hugging Face CLI
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          test -n "$HF_TOKEN" || { echo 'Configure the HF_TOKEN repository secret first.' >&2; exit 1; }
+          model=$(uv run --locked --group test python -c 'from embeddingserver.settings import load_settings; print(load_settings().model.model_id)')
+          revision=$(uv run --locked --group test python -c 'from embeddingserver.settings import load_settings; print(load_settings().model.revision)')
+          uvx --from huggingface-hub==1.33.0 hf download "$model" --revision "$revision" \
+            --cache-dir "$RUNNER_TEMP/inf2-model"
+          snapshot="$RUNNER_TEMP/inf2-model/models--${model//\//--}/snapshots/$revision"
+          test -s "$snapshot/tokenizer.json"
+          test -s "$snapshot/chat_template.jinja"
+      - name: Compile independently with bounded memory
+        run: |
+          mkdir -p triton/artifacts/inf2
+          set +e
+          docker run --name inf2-compile --network none --cpus 4 --memory 14g --memory-swap 16g \
+            --user "$(id -u):$(id -g)" --env HOME=/tmp --workdir /output \
+            --mount type=bind,src="$RUNNER_TEMP/inf2-model",dst=/models,readonly \
+            --mount type=bind,src="$PWD/triton/experiments/inf2",dst=/work,readonly \
+            --mount type=bind,src="$PWD/triton/artifacts/inf2",dst=/output \
+            --entrypoint python embeddingserver-inf2-compiler -u /work/compile_standalone.py \
+            --sequence-length 1024 2>&1 | tee triton/artifacts/inf2/compile.log
+          status=${PIPESTATUS[0]}
+          docker inspect inf2-compile > triton/artifacts/inf2/container.json
+          docker rm inf2-compile
+          exit "$status"
+      - name: Transfer compiled model to image job
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: inf2-model-1024
+          path: |
+            triton/artifacts/inf2/model.pt
+            triton/artifacts/inf2/compilation-result.json
+            triton/artifacts/inf2/tokenizer/
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 1
+      - name: Save compiler diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: inf2-evidence-1024
+          path: |
+            triton/artifacts/inf2/compilation-result.json
+            triton/artifacts/inf2/tokenizer-result.json
+            triton/artifacts/inf2/compile.log
+            triton/artifacts/inf2/container.json
+          if-no-files-found: ignore
+          retention-days: 14
+  build-image:
+    name: Assemble, check and publish image
+    needs: [compile-384, compile-1024]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -34,49 +174,25 @@ jobs:
           uv run --locked --group test python -m unittest discover -s cpu/tests
           uv run --locked --group test python -m unittest discover -s triton/tests
           docker compose -f triton/compose.triton.inf2.yaml config --quiet
-      - name: Prepare build space
+      - name: Prepare image build space
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
           df -h /
-      - name: Build CPU cross-compilation environment
-        run: docker build --build-arg COMPILER_UID="$(id -u)" -t embeddingserver-inf2-compiler triton/experiments/inf2
-      - name: Download pinned model with Hugging Face CLI
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      - name: Recover 384-token model from this run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: inf2-model-384
+          path: triton/artifacts/downloaded/384
+      - name: Recover 1024-token model from this run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: inf2-model-1024
+          path: triton/artifacts/downloaded/1024
+      - name: Validate and assemble matching model artifacts
         run: |
-          test -n "$HF_TOKEN" || { echo 'Configure the HF_TOKEN repository secret first.' >&2; exit 1; }
-          model=$(uv run --locked --group test python -c 'from embeddingserver.settings import load_settings; print(load_settings().model.model_id)')
-          revision=$(uv run --locked --group test python -c 'from embeddingserver.settings import load_settings; print(load_settings().model.revision)')
-          uvx --from huggingface-hub==1.33.0 hf download "$model" --revision "$revision" \
-            --cache-dir "$RUNNER_TEMP/inf2-model"
-          snapshot="$RUNNER_TEMP/inf2-model/models--${model//\//--}/snapshots/$revision"
-          test -s "$snapshot/tokenizer.json"
-          test -s "$snapshot/chat_template.jinja"
-      - name: Compile model and verify tokenizer parity on CPU
-        run: |
-          mkdir -p triton/artifacts/inf2
-          docker run --rm --network none --cpus 4 --memory 14g --memory-swap 16g \
-            --user "$(id -u):$(id -g)" --env HOME=/tmp --workdir /output \
-            --mount type=bind,src="$RUNNER_TEMP/inf2-model",dst=/models,readonly \
-            --mount type=bind,src="$PWD/triton/experiments/inf2",dst=/work,readonly \
-            --mount type=bind,src="$PWD/triton/artifacts/inf2",dst=/output \
-            embeddingserver-inf2-compiler --compile
-          uv run --locked --group test python - <<'PY'
-          import json
-          from pathlib import Path
-          from embeddingserver.settings import load_settings
-          root = Path('triton/artifacts/inf2')
-          profile = load_settings().model.model_copy(update={'max_tokens': 1024})
-          result = json.loads((root / 'compilation-result.json').read_text())
-          assert result['revision'] == profile.revision
-          assert result['batch_size'] == 4 and result['sequence_lengths'] == [384, 1024]
-          assert result['bucketing'] == 'torch_neuronx.bucket_model_trace'
-          assert result['dimensions'] == profile.dimensions and result['dtype'] == profile.precision
-          (root / 'profile.json').write_text(profile.model_dump_json(indent=2) + '\n')
-          PY
-          rm -rf triton/artifacts/inf2/compiler "$RUNNER_TEMP/inf2-model"
-          docker image rm embeddingserver-inf2-compiler
-          docker builder prune -af
+          uv run --locked --group test python -m embeddingserver_triton.assemble_inf2 \
+            --source triton/artifacts/downloaded --destination triton/artifacts/inf2
+          rm -rf triton/artifacts/downloaded
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
       - name: Select image tags
         id: image
@@ -104,6 +220,7 @@ jobs:
           from pathlib import Path
           from unittest.mock import patch
           from embeddingserver_triton.inf2_launch import main
+          assert all(Path(f"/opt/embeddingserver/model-{length}.pt").is_file() for length in (384, 1024))
           assert all(importlib.util.find_spec(name) is None for name in ("transformers", "sentence_transformers"))
           with patch("embeddingserver_triton.inf2_launch.os.execvp") as execute:
               main()
@@ -131,7 +248,7 @@ jobs:
           {
             echo '### Published Triton Inf2 image'
             echo "Image: \`$IMAGE\`"
-            echo 'Compiled on CPU: batch 4 × 384/1024 token buckets; FP32; 256 dimensions; two NeuronCore workers.'
+            echo 'Compiled independently at O2 on CPU: batch 4 × 384/1024 tokens; FP32; 256 dimensions; two NeuronCore workers.'
             echo 'Source tests, tokenizer parity, CPU reference agreement and image configuration checks passed.'
             echo 'No AWS instances were launched. Accelerator correctness and throughput require a separate Inf2 test.'
           } >> "$GITHUB_STEP_SUMMARY"
@@ -139,7 +256,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: inf2-compilation-evidence
+          name: inf2-image-configuration
           path: |
             triton/artifacts/inf2/compilation-result.json
             triton/artifacts/inf2/tokenizer-result.json
