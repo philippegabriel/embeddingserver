@@ -56,7 +56,7 @@ jobs:
         run: |
           mkdir -p triton/artifacts/inf2
           docker run --rm --network none --cpus 4 --memory 12g --memory-swap 12g \
-            --user "$(id -u):$(id -g)" --env HOME=/tmp \
+            --user "$(id -u):$(id -g)" --env HOME=/tmp --workdir /output \
             --mount type=bind,src="$RUNNER_TEMP/inf2-model",dst=/models,readonly \
             --mount type=bind,src="$PWD/triton/experiments/inf2",dst=/work,readonly \
             --mount type=bind,src="$PWD/triton/artifacts/inf2",dst=/output \
