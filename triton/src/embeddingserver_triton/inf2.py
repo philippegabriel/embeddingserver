@@ -56,9 +56,12 @@ class Inf2Encoder:
         # Register the custom Neuron TorchScript operators before loading the file.
         # This pinned NeuronX release imports distutils, removed from Python 3.12.
         importlib.import_module('setuptools')
-        importlib.import_module('torch_neuronx')
+        neuronx = importlib.import_module('torch_neuronx')
         self.torch.set_num_threads(2)
         self.model = self.torch.jit.load(str(directory / 'model.pt'))
+        # Native buckets store shared weights outside the NEFF executables. Keep them
+        # on the worker's only visible core instead of copying them on every request.
+        neuronx.move_trace_to_device(self.model, 0)
         self.model.eval()
 
     def validate_inputs(self, texts: list[str]) -> list[int]:

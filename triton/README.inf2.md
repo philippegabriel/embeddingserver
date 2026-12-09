@@ -27,7 +27,9 @@ Reference: https://docs.nvidia.com/deeplearning/triton-inference-server/user-gui
   chooses 384 when the longest input is at most 384 tokens, otherwise 1024,
   and pads IDs and masks without truncation. A mixed batch containing a long
   input uses 1024 for all its rows. Each core can serve either bucket; cores
-  are not dedicated to individual sequence lengths.
+  are not dedicated to individual sequence lengths. At startup the AWS
+  `move_trace_to_device` API places the shared weights on the worker's visible
+  core, avoiding host-to-device weight transfers on every inference call.
 - This is not a replacement for the CPU/Quadro images' 8192-token contract.
   Do not point the production pipeline at this image without explicitly aligning the client
   configuration with its advertised 1024-token limit. Bucketing covers the audited

@@ -83,7 +83,10 @@ class Inf2Tests(unittest.TestCase):
             set_num_threads=lambda count: None, int64=np.int64,
             tensor=lambda values, dtype: np.asarray(values, dtype=dtype),
             inference_mode=nullcontext)
-        modules = {'torch': torch, 'torch_neuronx': SimpleNamespace(), 'setuptools': SimpleNamespace(),
+        self.placements: list[tuple[FakeModel, int]] = []
+        neuronx = SimpleNamespace(move_trace_to_device=lambda model, core:
+            self.placements.append((model, core)))
+        modules = {'torch': torch, 'torch_neuronx': neuronx, 'setuptools': SimpleNamespace(),
             'tokenizers': SimpleNamespace(Tokenizer=SimpleNamespace(
                 from_file=lambda path: FakeTokenizer()))}
         self.patcher = patch('embeddingserver_triton.inf2.importlib.import_module',
@@ -129,6 +132,7 @@ class Inf2Tests(unittest.TestCase):
     def test_partial_batches_pad_and_keep_only_real_outputs(self) -> None:
         """Every 1–4 input batch uses the fixed shape and preserves real row ordering."""
         encoder = Inf2Encoder(self.root, self.profile)
+        self.assertEqual(self.placements, [(self.model, 0)])
         for size in (1, 2, 3, 4):
             with self.subTest(size=size):
                 texts = ['x' * index for index in range(1, size + 1)]
