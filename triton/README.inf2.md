@@ -39,7 +39,7 @@ The compiled model is bundled in the image. Compilation is a separate step;
 startup neither compiles nor downloads model weights. The compiler lives under `triton/experiments/inf2/`. Its native bucket API
 uses CPU HLO tracing internally in the pinned NeuronX release, so no Inf2
 instance is needed to build the artifact. The two bucket compilations run in
-parallel under the workflow's shared 12 GiB memory and four-CPU limit.
+parallel under the workflow's shared 14 GiB RAM (16 GiB including swap) and four-CPU limit.
 
 AWS documents the mechanism in its [autobucketing guide](https://awsdocs-neuron.readthedocs-hosted.com/en/v2.25.0/frameworks/torch/torch-neuronx/programming-guide/inference/autobucketing-dev-guide.html).
 The historical single-shape packaging experiment is retained in

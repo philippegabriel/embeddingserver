@@ -1,6 +1,7 @@
 """Validate standalone tokenization and package a bucketed Inf2 TorchScript model."""
 
 import argparse
+import gc
 import importlib.metadata
 import json
 from pathlib import Path
@@ -149,6 +150,8 @@ def compile_model() -> None:
         difference = max(difference, float(np.max(np.abs(actual - expected))))
         if difference > 1e-5 or actual.shape != (BATCH_SIZE, 256) or not np.isfinite(actual).all():
             raise AssertionError('CPU wrapper differs from the reference encoder')
+    del wrapper, model
+    gc.collect()
     print(f'CPU reference max difference: {difference}; compiling native buckets', flush=True)
     started = time.monotonic()
     configuration = torch_neuronx.BucketModelConfig(get_bucket_kernel,
