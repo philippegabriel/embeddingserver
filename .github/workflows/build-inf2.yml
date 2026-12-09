@@ -1,0 +1,145 @@
+name: Build Triton Inf2 image
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-inf2-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compile-build-publish:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          version: '0.13.9'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Check source and deployment configuration
+        run: |
+          uv sync --locked --group test
+          uv run --locked --group test pyright
+          uv run --locked --group test python -m unittest discover -s tests
+          uv run --locked --group test python -m unittest discover -s cpu/tests
+          uv run --locked --group test python -m unittest discover -s triton/tests
+          docker compose -f triton/compose.triton.inf2.yaml config --quiet
+      - name: Prepare build space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          df -h /
+      - name: Build CPU cross-compilation environment
+        run: docker build -t embeddingserver-inf2-compiler triton/experiments/inf2
+      - name: Download pinned model with Hugging Face CLI
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          test -n "$HF_TOKEN" || { echo 'Configure the HF_TOKEN repository secret first.' >&2; exit 1; }
+          model=$(uv run --locked --group test python -c 'from embeddingserver.settings import load_settings; print(load_settings().model.model_id)')
+          revision=$(uv run --locked --group test python -c 'from embeddingserver.settings import load_settings; print(load_settings().model.revision)')
+          uvx --from huggingface-hub==1.33.0 hf download "$model" --revision "$revision" \
+            --cache-dir "$RUNNER_TEMP/inf2-model" --include '*.json' '*.safetensors' '*.py'
+      - name: Compile model and verify tokenizer parity on CPU
+        run: |
+          mkdir -p triton/artifacts/inf2
+          docker run --rm --network none --cpus 4 --memory 12g --memory-swap 12g \
+            --user "$(id -u):$(id -g)" --env HOME=/tmp \
+            --mount type=bind,src="$RUNNER_TEMP/inf2-model",dst=/models,readonly \
+            --mount type=bind,src="$PWD/triton/experiments/inf2",dst=/work,readonly \
+            --mount type=bind,src="$PWD/triton/artifacts/inf2",dst=/output \
+            embeddingserver-inf2-compiler --compile
+          mv triton/artifacts/inf2/embedding-inf2-b4-s384.pt triton/artifacts/inf2/model.pt
+          uv run --locked --group test python - <<'PY'
+          import json
+          from pathlib import Path
+          from embeddingserver.settings import load_settings
+          root = Path('triton/artifacts/inf2')
+          profile = load_settings().model.model_copy(update={'max_tokens': 384})
+          result = json.loads((root / 'compilation-result.json').read_text())
+          assert result['revision'] == profile.revision
+          assert result['batch_size'] == 4 and result['sequence_length'] == 384
+          assert result['dimensions'] == profile.dimensions and result['dtype'] == profile.precision
+          (root / 'profile.json').write_text(profile.model_dump_json(indent=2) + '\n')
+          PY
+          rm -rf triton/artifacts/inf2/compiler "$RUNNER_TEMP/inf2-model"
+          docker image rm embeddingserver-inf2-compiler
+          docker builder prune -af
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - name: Select image tags
+        id: image
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "immutable=$image:triton.inf2-$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          echo "latest=$image:triton.inf2-latest" >> "$GITHUB_OUTPUT"
+      - name: Build serving image locally
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: triton/Dockerfile.triton.inf2
+          platforms: linux/amd64
+          load: true
+          tags: ${{ steps.image.outputs.immutable }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+      - name: Check bundled profile and two-worker launcher without accelerator hardware
+        env:
+          IMAGE: ${{ steps.image.outputs.immutable }}
+        run: |
+          docker run --rm --entrypoint /usr/bin/python3 "$IMAGE" -c '
+          import importlib.util
+          from pathlib import Path
+          from unittest.mock import patch
+          from embeddingserver_triton.inf2_launch import main
+          assert all(importlib.util.find_spec(name) is None for name in ("transformers", "sentence_transformers"))
+          with patch("embeddingserver_triton.inf2_launch.os.execvp") as execute:
+              main()
+              assert execute.call_args.args[0] == "tritonserver"
+          config = Path("/tmp/embeddingserver-models/embedding/config.pbtxt").read_text()
+          assert "name: \"embedding\" count: 2 kind: KIND_CPU" in config
+          assert "max_batch_size: 4" in config
+          print("Bundled Inf2 profile and two-worker launcher passed; accelerator inference not tested.")
+          '
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish checked image
+        env:
+          IMAGE: ${{ steps.image.outputs.immutable }}
+          LATEST: ${{ steps.image.outputs.latest }}
+        run: |
+          docker push "$IMAGE"
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            docker tag "$IMAGE" "$LATEST"
+            docker push "$LATEST"
+          fi
+          {
+            echo '### Published Triton Inf2 image'
+            echo "Image: \`$IMAGE\`"
+            echo 'Compiled on CPU: batch 4 × 384 tokens; FP32; 256 dimensions; two NeuronCore workers.'
+            echo 'Source tests, tokenizer parity, CPU reference agreement and image configuration checks passed.'
+            echo 'No AWS instances were launched. Accelerator correctness and throughput require a separate Inf2 test.'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Save compilation evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: inf2-compilation-evidence
+          path: |
+            triton/artifacts/inf2/compilation-result.json
+            triton/artifacts/inf2/tokenizer-result.json
+            triton/artifacts/inf2/profile.json
+          if-no-files-found: ignore
+          retention-days: 14

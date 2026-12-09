@@ -2,10 +2,7 @@
 name: embeddingserver-triton-inf2
 services:
   triton:
-    image: embeddingserver:triton.inf2-experiment
-    build:
-      context: ..
-      dockerfile: triton/Dockerfile.triton.inf2
+    image: ghcr.io/philippegabriel/embeddingserver:triton.inf2-latest
     devices: [/dev/neuron0:/dev/neuron0]
     environment:
       NEURON_RT_VISIBLE_CORES: "0-1"

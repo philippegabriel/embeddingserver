@@ -72,6 +72,29 @@ is not rebuilt. Tiny CUDA/DCGM libraries remain because those NVIDIA binaries
 link them even when inference executes on Neuron. A future common Triton base
 image could remove the naming dependency on the Quadro variant.
 
+## Manual GitHub build and publication
+
+Run **Build Triton Inf2 image** from GitHub Actions, or:
+
+```sh
+gh workflow run build-inf2.yml --ref main
+```
+
+Set the repository Actions secret `HF_TOKEN` to a Hugging Face token with access
+to the pinned model. Only the download step receives it. The offline compiler
+and serving image never receive the token. Compilation runs on a CPU runner;
+no AWS resources are provisioned by this workflow.
+
+The workflow checks source, downloads the pinned model with `hf`, cross-compiles
+and checks tokenizer/CPU reference agreement, builds the serving image, checks
+its bundled configuration, then publishes `triton.inf2-<commit>` to GHCR.
+Builds from `main` also publish `triton.inf2-latest`. The image contains the model
+and tokenizer; deployment needs neither a Hugging Face token nor compilation.
+Compilation evidence is retained as a workflow artifact for 14 days.
+
+These checks cannot verify accelerator execution. A separate, manually initiated
+Inf2 test is required for numerical validation and throughput measurements.
+
 ## Run on Inf2
 
 The host needs an AWS-supported Neuron kernel driver compatible with the bundled
@@ -80,6 +103,7 @@ It does not need the model, Python libraries or compiler installed on the host.
 This image cannot perform inference on the P50 or T480s.
 
 ```sh
+docker compose -f triton/compose.triton.inf2.yaml pull
 docker compose -f triton/compose.triton.inf2.yaml up -d --wait
 docker compose -f triton/compose.triton.inf2.yaml logs -f triton
 docker compose -f triton/compose.triton.inf2.yaml down
