@@ -40,10 +40,12 @@ startup neither compiles nor downloads model weights. The compiler lives under `
 uses CPU HLO tracing internally in the pinned NeuronX release, so no Inf2
 instance is needed to build the artifact. AWS submits the bucket compilations concurrently. In the compiler image, a
 small `flock` launcher serializes the `neuronx-cc` commands to bound peak build
-memory. It invokes the unmodified AWS compiler with unchanged optimization
-flags; AWS still builds and dispatches the bucketed TorchScript model. The
+memory. It invokes the unmodified AWS compiler with FP32 transformer optimizations (`--model-type transformer`, `-O1`); AWS still builds and dispatches the bucketed TorchScript model. The
 workflow limits compilation to 14 GiB RAM (16 GiB including swap) and four CPUs.
-This lock is build-only and is absent from the serving image.
+This lock is build-only and is absent from the serving image. The default `-O2`
+1024-token compilation exceeded the RAM limit even when serialized. `-O1` is
+AWS's supported option for lower compilation time/memory; accelerator throughput
+must be measured rather than assumed equivalent to the older single-shape image.
 
 AWS documents the mechanism in its [autobucketing guide](https://awsdocs-neuron.readthedocs-hosted.com/en/v2.25.0/frameworks/torch/torch-neuronx/programming-guide/inference/autobucketing-dev-guide.html).
 The historical single-shape packaging experiment is retained in

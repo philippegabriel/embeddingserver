@@ -159,7 +159,8 @@ def compile_model() -> None:
     # The pinned AWS implementation uses CPU HLO tracing internally for every bucket.
     compiled = torch_neuronx.bucket_model_trace(load_wrapper, examples, configuration,
         compiler_workdir=str(OUTPUT / 'compiler'),
-        compiler_args=['--auto-cast', 'none', '--target', 'inf2'])
+        compiler_args=['--auto-cast', 'none', '--target', 'inf2',
+                       '--model-type', 'transformer', '--optlevel', '1'])
     artifact = OUTPUT / 'model.pt'
     compiled.save(str(artifact))
     result: CompilationResult = {'revision': REVISION, 'batch_size': BATCH_SIZE,
