@@ -76,6 +76,8 @@ def main() -> None:
     """Validate both shapes, then measure short, long and mixed concurrent requests."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--endpoint', default='http://127.0.0.1:8092')
+    parser.add_argument('--short-only', action='store_true',
+        help='Use only the original short texts to compare the previous 384-token image')
     parser.add_argument('--reference', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     arguments = parser.parse_args()
@@ -101,23 +103,25 @@ def main() -> None:
     with urllib.request.urlopen(arguments.endpoint + '/v2/models/embedding/config') as stream:
         configuration = json.load(stream)
     profile = json.loads(configuration['parameters']['embedding_configuration']['string_value'])
-    assert profile['max_tokens'] == 1024 and configuration['max_batch_size'] == 4
+    maximum = 384 if arguments.short_only else 1024
+    assert profile['max_tokens'] == maximum and configuration['max_batch_size'] == 4
     # Every boundary appears alone and in 2/3/4-row batches containing shorter inputs.
-    for index in range(len(expected)):
+    checked_count = reference['short_count'] if arguments.short_only else len(expected)
+    for index in range(checked_count):
         for size in (1, 2, 3, 4):
             check([0] * (size - 1) + [index])
     rejected = False
     try:
         infer(arguments.endpoint, [reference['overlength']])
     except urllib.error.HTTPError as error:
-        rejected = error.code == 400 and b'1024' in error.read()
+        rejected = error.code == 400 and str(maximum).encode() in error.read()
     if not rejected:
         raise AssertionError('1025-token input was not rejected as INVALID_ARG')
 
     def isolated(index: int) -> bool:
         """Concurrent invalid requests must not fail otherwise valid requests."""
         if index % 2:
-            check([index % len(expected)])
+            check([index % checked_count])
         else:
             try:
                 infer(arguments.endpoint, [reference['overlength']])
@@ -132,11 +136,12 @@ def main() -> None:
     short = list(range(reference['short_count']))
     long = [index for index, count in enumerate(reference['tokens']) if count > 384]
     # Repeated frozen texts measure serving throughput, not new semantic coverage.
-    scenarios = [('short', short * 200), ('long', long * 40)]
+    scenarios = [('short', short * 200)]
     mixed = short * 200
     for position in range(0, len(mixed), 100):
         mixed[position] = long[(position // 100) % len(long)]
-    scenarios.append(('mixed_1_percent_long', mixed))
+    if not arguments.short_only:
+        scenarios.extend([('long', long * 40), ('mixed_1_percent_long', mixed)])
     measurements: list[Measurement] = []
     for name, indices in scenarios:
         batches = [indices[start:start + 4] for start in range(0, len(indices), 4)]
@@ -151,7 +156,7 @@ def main() -> None:
             'seconds': durations,
             'median_texts_per_second': len(indices) / statistics.median(durations)})
         print(json.dumps(measurements[-1]), flush=True)
-    result: Result = {'status': 'passed', 'tokens': reference['tokens'],
+    result: Result = {'status': 'passed', 'tokens': reference['tokens'][:checked_count],
         'max_coordinate_difference': max(differences), 'min_cosine_similarity': min(cosines),
         'max_norm_error': max(norms), 'partial_batches': [1, 2, 3, 4],
         'error_isolation': True, 'overlength_rejected': rejected, 'throughput': measurements}

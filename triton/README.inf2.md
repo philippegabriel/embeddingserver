@@ -38,8 +38,12 @@ Reference: https://docs.nvidia.com/deeplearning/triton-inference-server/user-gui
 The compiled model is bundled in the image. Compilation is a separate step;
 startup neither compiles nor downloads model weights. The compiler lives under `triton/experiments/inf2/`. Its native bucket API
 uses CPU HLO tracing internally in the pinned NeuronX release, so no Inf2
-instance is needed to build the artifact. The two bucket compilations run in
-parallel under the workflow's shared 14 GiB RAM (16 GiB including swap) and four-CPU limit.
+instance is needed to build the artifact. AWS submits the bucket compilations concurrently. In the compiler image, a
+small `flock` launcher serializes the `neuronx-cc` commands to bound peak build
+memory. It invokes the unmodified AWS compiler with unchanged optimization
+flags; AWS still builds and dispatches the bucketed TorchScript model. The
+workflow limits compilation to 14 GiB RAM (16 GiB including swap) and four CPUs.
+This lock is build-only and is absent from the serving image.
 
 AWS documents the mechanism in its [autobucketing guide](https://awsdocs-neuron.readthedocs-hosted.com/en/v2.25.0/frameworks/torch/torch-neuronx/programming-guide/inference/autobucketing-dev-guide.html).
 The historical single-shape packaging experiment is retained in

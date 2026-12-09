@@ -1,0 +1,4 @@
+#!/bin/sh
+# Native bucketing submits parallel compiler jobs. Serialize them within this
+# build container to bound RAM without modifying AWS code or inference options.
+exec flock /tmp/embeddingserver-neuron-compile.lock /usr/local/bin/neuronx-cc "$@"
