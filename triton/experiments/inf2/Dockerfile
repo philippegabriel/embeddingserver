@@ -7,7 +7,8 @@ RUN uv pip install --system --index-strategy unsafe-best-match --index-url https
  'setuptools==84.2.1' 'nki==0.5.0' 'transformers==5.20.2' 'sentence-transformers==6.1.0' 'numpy==2.5.2' 'huggingface-hub==1.33.0'
 ADD https://apt.repos.neuron.amazonaws.com/pool/main/a/aws-neuronx-runtime-lib/aws-neuronx-runtime-lib_2.33.10.0-3dcef56f0_amd64.deb /tmp/neuron-runtime.deb
 RUN dpkg -i /tmp/neuron-runtime.deb && rm /tmp/neuron-runtime.deb
-RUN useradd --create-home --uid 1000 compiler
+ARG COMPILER_UID=1000
+RUN useradd --create-home --uid ${COMPILER_UID} compiler
 WORKDIR /work
 RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 && rm -rf /var/lib/apt/lists/*
 ENTRYPOINT ["python", "-u", "/work/compile_probe.py"]

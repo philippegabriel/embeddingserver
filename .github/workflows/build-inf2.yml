@@ -39,7 +39,7 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
           df -h /
       - name: Build CPU cross-compilation environment
-        run: docker build -t embeddingserver-inf2-compiler triton/experiments/inf2
+        run: docker build --build-arg COMPILER_UID="$(id -u)" -t embeddingserver-inf2-compiler triton/experiments/inf2
       - name: Download pinned model with Hugging Face CLI
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
