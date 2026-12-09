@@ -12,10 +12,10 @@ from embeddingserver.settings import ModelConfiguration, load_settings
 
 def model_configuration(model: ModelConfiguration, max_batch_size: int,
                         queue_delay_us: int, queue_size: int,
-                        device: Literal['cpu', 'cuda'] = 'cpu') -> str:
-    """Describe string inputs, FP32 vectors, one device instance and bounded batching."""
-    if max_batch_size < 1 or queue_delay_us < 0 or queue_size < 1:
-        raise ValueError('Batch size and queue size must be positive; delay must be nonnegative')
+                        device: Literal['cpu', 'cuda'] = 'cpu', instance_count: int = 1) -> str:
+    """Describe string inputs, FP32 vectors, device instances and bounded batching."""
+    if max_batch_size < 1 or queue_delay_us < 0 or queue_size < 1 or instance_count < 1:
+        raise ValueError('Batch size, queue size and instance count must be positive; delay must be nonnegative')
     instance = 'KIND_GPU gpus: [0]' if device == 'cuda' else 'KIND_CPU'
     identity = json.dumps(model.model_dump_json())
     return f'''name: "embedding"
@@ -23,7 +23,7 @@ backend: "python"
 max_batch_size: {max_batch_size}
 input [ {{ name: "TEXT" data_type: TYPE_STRING dims: [ 1 ] }} ]
 output [ {{ name: "EMBEDDINGS" data_type: TYPE_FP32 dims: [ {model.dimensions} ] }} ]
-instance_group [ {{ count: 1 kind: {instance} }} ]
+instance_group [ {{ name: "embedding" count: {instance_count} kind: {instance} }} ]
 parameters {{ key: "embedding_configuration" value {{ string_value: {identity} }} }}
 dynamic_batching {{
   max_queue_delay_microseconds: {queue_delay_us}
@@ -34,9 +34,9 @@ dynamic_batching {{
 
 def write_repository(directory: Path, model: ModelConfiguration, max_batch_size: int,
                      queue_delay_us: int, queue_size: int,
-                     device: Literal['cpu', 'cuda'] = 'cpu') -> None:
+                     device: Literal['cpu', 'cuda'] = 'cpu', instance_count: int = 1) -> None:
     """Write startup-only model files; no inputs or outputs are stored on disk."""
-    configuration = model_configuration(model, max_batch_size, queue_delay_us, queue_size, device)
+    configuration = model_configuration(model, max_batch_size, queue_delay_us, queue_size, device, instance_count)
     version = directory / 'embedding' / '1'
     version.mkdir(parents=True, exist_ok=True)
     (version.parent / 'config.pbtxt').write_text(configuration, encoding='utf-8')

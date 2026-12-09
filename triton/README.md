@@ -11,6 +11,11 @@ involved. NVIDIA supplies the scheduler, dynamic batching, HTTP/gRPC transport,
 model readiness and metrics. Startup prepares the pinned revision with the Hugging Face CLI when needed, then
 loads weights once from the writable persistent Hugging Face cache.
 
+An experimental compiled Inferentia 2 variant is documented separately in
+[the Inf2 guide](README.inf2.md). It bundles a fixed-shape TorchScript model and
+uses NeuronX instead of SentenceTransformers at serving time. The CPU and Quadro
+variants described here retain their existing behavior.
+
 ## Run locally
 
 Create the cache and configure optional authentication as described in the

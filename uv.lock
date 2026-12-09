@@ -2,16 +2,24 @@ version = 1
 revision = 5
 requires-python = ">=3.12, <3.15"
 resolution-markers = [
-    "platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'group-15-embeddingserver-model' and extra == 'group-15-embeddingserver-model-gpu' and extra != 'group-15-embeddingserver-test' and extra != 'group-15-embeddingserver-triton-client'",
-    "python_full_version >= '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-gpu'",
-    "python_full_version < '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-gpu'",
-    "python_full_version >= '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-gpu'",
-    "python_full_version < '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-gpu'",
+    "python_full_version >= '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-gpu' and extra == 'group-15-embeddingserver-model-inf2'",
+    "python_full_version >= '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-gpu' and extra != 'group-15-embeddingserver-model-inf2'",
+    "python_full_version >= '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-gpu' and extra != 'group-15-embeddingserver-model-inf2'",
+    "python_full_version < '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-gpu' and extra == 'group-15-embeddingserver-model-inf2'",
+    "python_full_version < '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-gpu' and extra != 'group-15-embeddingserver-model-inf2'",
+    "platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'group-15-embeddingserver-model' and extra == 'group-15-embeddingserver-model-gpu' and extra != 'group-15-embeddingserver-model-inf2' and extra != 'group-15-embeddingserver-test' and extra != 'group-15-embeddingserver-triton-client'",
+    "python_full_version < '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-gpu' and extra != 'group-15-embeddingserver-model-inf2'",
 ]
 supported-markers = [
     "platform_machine == 'x86_64' and sys_platform == 'linux'",
 ]
 conflicts = [[
+    { package = "embeddingserver", group = "model" },
+    { package = "embeddingserver", group = "model-inf2" },
+], [
+    { package = "embeddingserver", group = "model-gpu" },
+    { package = "embeddingserver", group = "model-inf2" },
+], [
     { package = "embeddingserver", group = "model" },
     { package = "embeddingserver", group = "model-gpu" },
 ], [
@@ -21,6 +29,15 @@ conflicts = [[
     { package = "embeddingserver", group = "model-gpu" },
     { package = "embeddingserver", group = "triton-client" },
 ]]
+
+[[package]]
+name = "absl-py"
+version = "2.5.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/1f/1d/58e2b5a6e4d703ccb2a029943d665974cb3d5a4fb2b3e3675dd03a9df10e/absl_py-2.5.1.tar.gz", hash = "sha256:286e71c82c1a38e75bbcf185f9b37d0305ad7786535107cb49bf4df9ff2e1f95", size = 118387, upload-time = "2026-10-09T08:38:58.037Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b3/7d/01e62f59e4166af1be6238d9f2b7f3453630c51b8044b412d05b5606532a/absl_py-2.5.1-py3-none-any.whl", hash = "sha256:721200f2f0e9960f2ca9dc3a2a706b201f5f75d812c158f059cbbe29eeafbdb8", size = 137673, upload-time = "2026-10-09T08:38:56.629Z" },
+]
 
 [[package]]
 name = "annotated-doc"
@@ -54,12 +71,61 @@ wheels = [
 ]
 
 [[package]]
+name = "boto3"
+version = "1.44.21"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "botocore", marker = "python_full_version < '3.13'" },
+    { name = "jmespath", marker = "python_full_version < '3.13'" },
+    { name = "s3transfer", marker = "python_full_version < '3.13'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/59/18/ca05affed0493f6669225ccac04548d286e59862c49df3a79ab5cdd27553/boto3-1.44.21.tar.gz", hash = "sha256:4fd91567b81c77f45ef55843998a1f8a9afe1cd76b5696564911ad8ef7917803", size = 113618, upload-time = "2026-12-08T20:18:07.003Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/2d/79/783518d9fedae15923fd96393320aa80dd45d3dfbf888d5e84c65277cb92/boto3-1.44.21-py3-none-any.whl", hash = "sha256:a205e807ca85035f6984b2b10da71085e8bb0f7641e849f496bcddff9a3232a2", size = 140587, upload-time = "2026-12-08T20:18:05.515Z" },
+]
+
+[[package]]
+name = "botocore"
+version = "1.44.21"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "jmespath", marker = "python_full_version < '3.13'" },
+    { name = "python-dateutil", marker = "python_full_version < '3.13'" },
+    { name = "urllib3", marker = "python_full_version < '3.13'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/95/a9/3ceed4110435d335a6988c64ef319c4a102f4b6bad383e042f1ee527af1f/botocore-1.44.21.tar.gz", hash = "sha256:fef991323c5a2eb9beb64fbb90e955464596ff697aa5271edaa93e243139c354", size = 17849075, upload-time = "2026-12-08T20:18:01.028Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4d/93/ec87fe1047375834385848e07c486cafbfc6f1cd553e3e37da182fae7818/botocore-1.44.21-py3-none-any.whl", hash = "sha256:34ec56405f4fc3a55c26062c3cdf15dcd93b54e9fdceccbe44637560a66ae984", size = 17559270, upload-time = "2026-12-08T20:17:58.111Z" },
+]
+
+[[package]]
 name = "certifi"
 version = "2026.11.20"
 source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/51/33/4cd27639502f010084bcef7a2036391dd637439901341ce1a530f36f6e51/certifi-2026.11.20.tar.gz", hash = "sha256:af1cb240a8133f105aa52684a3a3258339d7f2fd0bd4e2812698ff5cf5588c4e", size = 128901, upload-time = "2026-11-20T23:37:49.522Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl", hash = "sha256:7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f", size = 127913, upload-time = "2026-11-20T23:37:48.117Z" },
+]
+
+[[package]]
+name = "charset-normalizer"
+version = "3.5.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/c2/c3/cae6d3bdefd96a941ffc247c714ac4babc488a69012e11c058f6c17c6c47/charset_normalizer-3.5.3.tar.gz", hash = "sha256:a250888753faa289e2997962fbb17c4960cbdb58575533ca6fceee68c224bdff", size = 189359, upload-time = "2026-11-23T02:46:51.755Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/67/92/6db11254f4009dd980e17473a0ee4a4b54945df4d8346af4bef8999ab85a/charset_normalizer-3.5.3-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:e5e4785d8a0adeadfbdf75f4efc357911842674651cbafd7e97f69b11ec3cbc6", size = 257134, upload-time = "2026-11-23T02:43:57.512Z" },
+    { url = "https://files.pythonhosted.org/packages/fe/a1/172b880e2666371817666fff6b9e43cf0e50e8be91e38158fab8c83c29ba/charset_normalizer-3.5.3-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:366f5efe95a6149ecbcebf779c2594a6a4ff6fc116402826c72ed0eccd6aabe9", size = 259298, upload-time = "2026-11-23T02:44:11.73Z" },
+    { url = "https://files.pythonhosted.org/packages/21/59/0a22abdaa8c34c1daa886001c3f238e9b09dbaeaa75febf7f8f203520774/charset_normalizer-3.5.3-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:656b9744bac4493561d28b56d7d646afd7a8471254ef7004d849aa8368020037", size = 256179, upload-time = "2026-11-23T02:44:22.674Z" },
+    { url = "https://files.pythonhosted.org/packages/08/09/c62783ce9f70a78dcab2b63c6079ee978a0f74f22a732eff9bc585c151ac/charset_normalizer-3.5.3-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:8baddc6349faf49edae4d1322f12b681b9e86acacd01874457c997437ef4ccaa", size = 258180, upload-time = "2026-11-23T02:44:36.164Z" },
+    { url = "https://files.pythonhosted.org/packages/60/b3/30ac20e447638738c8714c9e893450ed577a7c76ddf5459f461da2f27a42/charset_normalizer-3.5.3-cp313-cp313-pyemscripten_2025_0_wasm32.whl", hash = "sha256:6dde7edd9ba5005389bc7c0ab461411f281dbacb2b06e52bd23592eba42bb503", size = 145567, upload-time = "2026-11-23T02:44:37.27Z" },
+    { url = "https://files.pythonhosted.org/packages/aa/a8/0fed9cde3b8197c99b0981bc53ee7f84cc38a3805a4c5f1c1003cda50588/charset_normalizer-3.5.3-cp314-cp314-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:ee9de080e8d6221bbe4ba2667367b1cee0f47a53f60ffc5e431b698cd2f2b214", size = 257076, upload-time = "2026-11-23T02:44:48.32Z" },
+    { url = "https://files.pythonhosted.org/packages/7a/40/997607e03b4a79f3ac2074f0519bebe35b88b874139c9a98e96e0711bfac/charset_normalizer-3.5.3-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:9eba4613d45b49196af04a5cbadfc5e9379ba94aac85184b72cb1107ad31af0d", size = 258968, upload-time = "2026-11-23T02:45:02.207Z" },
+    { url = "https://files.pythonhosted.org/packages/d7/1b/c3a6b94a46302aeb20e5cbbcefbb18cfec59abf235f031409bd15f555ff4/charset_normalizer-3.5.3-cp314-cp314-pyemscripten_2026_0_wasm32.whl", hash = "sha256:2e7fbd98443f28a5ed8004f0b058edcc4720a3d344adf007c0b7f1adbff2f59f", size = 145526, upload-time = "2026-11-23T02:45:03.786Z" },
+    { url = "https://files.pythonhosted.org/packages/67/49/277767bc060dfcb0788103acd67ec3831cbcc671f5a7b12b4935e733e09a/charset_normalizer-3.5.3-cp314-cp314t-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:7a7e5bb8974842ad747d4a2b9fb928f84c3cdbe2c2fd7e405197fc1a1badaeaa", size = 260695, upload-time = "2026-11-23T02:45:10.005Z" },
+    { url = "https://files.pythonhosted.org/packages/2d/45/c8c27b6e00e6a39175a5b7b0df73d787a84d320012a882647f8c81ce915f/charset_normalizer-3.5.3-cp314-cp314t-musllinux_1_2_x86_64.whl", hash = "sha256:cbd09b22b340f846671e79e8d832167fac60c1884be4c71fd667211486a3b58e", size = 263761, upload-time = "2026-11-23T02:45:23.812Z" },
+    { url = "https://files.pythonhosted.org/packages/5f/02/b01868added37f27a6b0fd29e7fa19d0ae52b3fdbfc6fde6b9c98ef377ec/charset_normalizer-3.5.3-cp37-abi3-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:26c6ad87bb79628954b52f8f7b9e18ab5cd9667546712ded9689fb7677e630d6", size = 234407, upload-time = "2026-11-23T02:46:10.528Z" },
+    { url = "https://files.pythonhosted.org/packages/3a/fe/aa2706988f2e4e46e79a488383dfd2f4d166728e046d8ae29cf8466d38e2/charset_normalizer-3.5.3-cp37-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:3e8da696ef1935a019c10ec16555a062183ddf6d5901e296edeca4b2a8f84e1d", size = 236268, upload-time = "2026-11-23T02:46:24.607Z" },
+    { url = "https://files.pythonhosted.org/packages/d2/0d/07ab8eb9b7015274353eac2add4067bde1ab1b51912bbae505392905eedd/charset_normalizer-3.5.3-py3-none-any.whl", hash = "sha256:96e268b0cbda016ac519513294fcd17032264085b600abaac58b93049477e132", size = 68878, upload-time = "2026-11-23T02:46:50.665Z" },
 ]
 
 [[package]]
@@ -85,7 +151,7 @@ name = "cuda-bindings"
 version = "12.9.11"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cuda-pathfinder", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
+    { name = "cuda-pathfinder", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ad/b1/b7419d88a8de1ea9c0ff112b82ad58171614b19fc8304e81e53e2a34a364/cuda_bindings-12.9.11-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:81c2cca411b119d80c0e820bf4436dadd45c322ee8a01406de82e0d9dc3c9c03", size = 6064421, upload-time = "2026-11-20T16:52:29.93Z" },
@@ -112,34 +178,46 @@ wheels = [
 
 [package.optional-dependencies]
 cublas = [
-    { name = "nvidia-cublas-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
+    { name = "nvidia-cublas-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
 ]
 cudart = [
-    { name = "nvidia-cuda-runtime-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
+    { name = "nvidia-cuda-runtime-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
 ]
 cufft = [
-    { name = "nvidia-cufft-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
+    { name = "nvidia-cufft-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
 ]
 cufile = [
-    { name = "nvidia-cufile-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
+    { name = "nvidia-cufile-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
 ]
 cupti = [
-    { name = "nvidia-cuda-cupti-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
+    { name = "nvidia-cuda-cupti-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
 ]
 curand = [
-    { name = "nvidia-curand-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
+    { name = "nvidia-curand-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
 ]
 cusolver = [
-    { name = "nvidia-cusolver-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
+    { name = "nvidia-cusolver-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
 ]
 cusparse = [
-    { name = "nvidia-cusparse-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
+    { name = "nvidia-cusparse-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
 ]
 nvrtc = [
-    { name = "nvidia-cuda-nvrtc-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
+    { name = "nvidia-cuda-nvrtc-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
 ]
 nvtx = [
-    { name = "nvidia-nvtx-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
+    { name = "nvidia-nvtx-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
+]
+
+[[package]]
+name = "ec2-metadata"
+version = "2.17.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "requests", marker = "python_full_version < '3.13'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/23/0e/8b1c10e9204fbd2103f4cf53ca42878228b48bcdf5155878d34d747d35a6/ec2_metadata-2.17.0.tar.gz", hash = "sha256:ad98a5afd8f4f49f688e4899dc505257da3237348761eceeb0fc7fc7d00cc90d", size = 18387, upload-time = "2025-10-07T14:12:56.208Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ee/7e/a3446a0e05c172993ab974c8fc8850ae74b552fc7697075278671e26972a/ec2_metadata-2.17.0-py3-none-any.whl", hash = "sha256:a696a899cb8ee1f0101eb9ec7bc2050e1ffc8574ee4cd748a52d9c748fb19d9e", size = 11129, upload-time = "2025-10-07T14:12:55.116Z" },
 ]
 
 [[package]]
@@ -173,6 +251,17 @@ model-gpu = [
     { name = "torchvision", version = "0.29.1+cu126", source = { registry = "https://download.pytorch.org/whl/" }, marker = "python_full_version < '3.13'" },
     { name = "transformers", marker = "python_full_version < '3.13'" },
 ]
+model-inf2 = [
+    { name = "libneuronxla", marker = "python_full_version < '3.13'" },
+    { name = "neuronx-cc", marker = "python_full_version < '3.13'" },
+    { name = "nki", marker = "python_full_version < '3.13'" },
+    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
+    { name = "setuptools", marker = "python_full_version < '3.13'" },
+    { name = "tokenizers", marker = "python_full_version < '3.13'" },
+    { name = "torch", version = "2.9.1+cpu", source = { registry = "https://download.pytorch.org/whl/" }, marker = "python_full_version < '3.13'" },
+    { name = "torch-neuronx", marker = "python_full_version < '3.13'" },
+    { name = "torch-xla", marker = "python_full_version < '3.13'" },
+]
 model-runtime = [
     { name = "huggingface-hub" },
     { name = "pillow" },
@@ -188,11 +277,12 @@ test = [
 ]
 triton-client = [
     { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" } },
-    { name = "tritonclient", extra = ["grpc"], marker = "extra == 'group-15-embeddingserver-model' or extra != 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client'" },
+    { name = "tritonclient", extra = ["grpc"], marker = "extra == 'group-15-embeddingserver-model' or extra != 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client'" },
 ]
 
 [package.group-requires-python]
 model-gpu = ">=3.12,<3.13"
+model-inf2 = ">=3.12,<3.13"
 
 [package.metadata]
 requires-dist = [{ name = "pydantic", specifier = "==2.13.5" }]
@@ -219,6 +309,17 @@ model-gpu = [
     { name = "torch", marker = "python_full_version == '3.12.*'", specifier = "==2.14.0+cu126", index = "https://download.pytorch.org/whl/" },
     { name = "torchvision", marker = "python_full_version == '3.12.*'", specifier = "==0.29.1+cu126", index = "https://download.pytorch.org/whl/" },
     { name = "transformers", marker = "python_full_version == '3.12.*'", specifier = "==5.20.2" },
+]
+model-inf2 = [
+    { name = "libneuronxla", marker = "python_full_version == '3.12.*'", specifier = "==2.2.17544.0", index = "https://pip.repos.neuron.amazonaws.com/" },
+    { name = "neuronx-cc", marker = "python_full_version == '3.12.*'", specifier = "==2.26.6360.0", index = "https://pip.repos.neuron.amazonaws.com/" },
+    { name = "nki", marker = "python_full_version == '3.12.*'", specifier = "==0.5.0", index = "https://pip.repos.neuron.amazonaws.com/" },
+    { name = "numpy", marker = "python_full_version == '3.12.*'", specifier = "==2.5.3" },
+    { name = "setuptools", marker = "python_full_version == '3.12.*'", specifier = "==84.2.1" },
+    { name = "tokenizers", marker = "python_full_version == '3.12.*'", specifier = "==0.23.3" },
+    { name = "torch", marker = "python_full_version == '3.12.*'", specifier = "==2.9.1+cpu", index = "https://download.pytorch.org/whl/" },
+    { name = "torch-neuronx", marker = "python_full_version == '3.12.*'", specifier = "==2.9.0.2.15.32035", index = "https://pip.repos.neuron.amazonaws.com/" },
+    { name = "torch-xla", marker = "python_full_version == '3.12.*'", specifier = "==2.9.0" },
 ]
 model-runtime = [
     { name = "huggingface-hub", specifier = "==1.33.0" },
@@ -368,6 +469,16 @@ wheels = [
 ]
 
 [[package]]
+name = "islpy"
+version = "2023.2.5"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/9e/9e/fc3bcb785ecc414cba631528569b27428e9a7fe5cea31712b8be0b95c122/islpy-2023.2.5.tar.gz", hash = "sha256:dd74398baf36938abb7c2a9d9828cc1a2e549c6c80485cec8b06b29abfaad18f", size = 1136820, upload-time = "2023-10-13T20:23:28.883Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ac/33/5387d0d0329202c2940551e4b43dabe273766e02ff508faa05c14c3b6839/islpy-2023.2.5-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:662a1c6f83feb77397eaef0027c5a57b98e249ecc454df6131c8cfe1541964dc", size = 2827935, upload-time = "2023-10-13T20:22:46.428Z" },
+    { url = "https://files.pythonhosted.org/packages/41/9c/c18a350eb6854f210c4d86cec7e1d9fc20805c769579be90eec50ff0a60c/islpy-2023.2.5-cp312-cp312-musllinux_1_1_x86_64.whl", hash = "sha256:3ee7815b1d49ac1efca0a42a5c038f88e87be01b9ddf598aadea0ef84b930a46", size = 2843810, upload-time = "2023-10-13T20:22:49.585Z" },
+]
+
+[[package]]
 name = "jinja2"
 version = "3.1.6"
 source = { registry = "https://pypi.org/simple" }
@@ -380,6 +491,15 @@ wheels = [
 ]
 
 [[package]]
+name = "jmespath"
+version = "1.1.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/d3/59/322338183ecda247fb5d1763a6cbe46eff7222eaeebafd9fa65d4bf5cb11/jmespath-1.1.0.tar.gz", hash = "sha256:472c87d80f36026ae83c6ddd0f1d05d4e510134ed462851fd5f754c8c3cbb88d", size = 27377, upload-time = "2026-01-22T16:35:26.279Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/14/2f/967ba146e6d58cf6a652da73885f52fc68001525b4197effc174321d70b4/jmespath-1.1.0-py3-none-any.whl", hash = "sha256:a5663118de4908c91729bea0acadca56526eb2698e83de10cd116ae0f4e97c64", size = 20419, upload-time = "2026-01-22T16:35:24.919Z" },
+]
+
+[[package]]
 name = "joblib"
 version = "1.6.0"
 source = { registry = "https://pypi.org/simple" }
@@ -389,6 +509,28 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/d5/1d/537ab090f302b838943a1b56497dd53059b9a9b46a074936470173a2e207/joblib-1.6.0.tar.gz", hash = "sha256:2ccc96785b12046c08fd6d55839c12857831b54a3c1673ffadd2f04bfc4eda03", size = 327903, upload-time = "2026-08-31T09:39:04.122Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/18/53/84099323c2ec4be98d935f63c033ac4151ee83836ca1050ede3b3aadf155/joblib-1.6.0-py3-none-any.whl", hash = "sha256:3dbbf9f6e4b592a2357b854608e980fe6390d131d7a82f011a377ef2ebef7aba", size = 306115, upload-time = "2026-08-31T09:39:02.298Z" },
+]
+
+[[package]]
+name = "libneuronxla"
+version = "2.2.17544.0+fb9962bf"
+source = { registry = "https://pip.repos.neuron.amazonaws.com/" }
+dependencies = [
+    { name = "boto3", marker = "python_full_version < '3.13'" },
+    { name = "botocore", marker = "python_full_version < '3.13'" },
+    { name = "neuronx-cc", marker = "python_full_version < '3.13'" },
+]
+wheels = [
+    { url = "https://pip.repos.neuron.amazonaws.com/libneuronxla/libneuronxla-2.2.17544.0%2Bfb9962bf-py3-none-linux_x86_64.whl" },
+]
+
+[[package]]
+name = "lockfile"
+version = "0.12.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/17/47/72cb04a58a35ec495f96984dddb48232b551aafb95bde614605b754fe6f7/lockfile-0.12.2.tar.gz", hash = "sha256:6aed02de03cba24efabcd600b30540140634fc06cfa603822d508d5361e9f799", size = 20874, upload-time = "2015-11-25T18:29:58.279Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c8/22/9460e311f340cb62d26a38c419b1381b8593b0bb6b5d1f056938b086d362/lockfile-0.12.2-py2.py3-none-any.whl", hash = "sha256:6c3cb24f344923d30b2785d5ad75182c8ea7ac1b6171b08657258ec7429d50fa", size = 13564, upload-time = "2015-11-25T18:29:51.462Z" },
 ]
 
 [[package]]
@@ -435,7 +577,7 @@ name = "ml-dtypes"
 version = "0.5.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" } },
+    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model' or extra != 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/0e/4a/c27b42ed9b1c7d13d9ba8b6905dece787d6259152f2309338aed29b2447b/ml_dtypes-0.5.4.tar.gz", hash = "sha256:8ab06a50fb9bf9666dd0fe5dfb4676fa2b0ac0f31ecff72a6c3af8e22c063453", size = 692314, upload-time = "2025-11-17T22:32:31.031Z" }
 wheels = [
@@ -466,11 +608,70 @@ wheels = [
 
 [[package]]
 name = "networkx"
+version = "2.8.8"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version < '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux'",
+]
+sdist = { url = "https://files.pythonhosted.org/packages/cd/16/c44e8550012735b8f21b3df7f39e8ba5a987fb764ac017ad5f3589735889/networkx-2.8.8.tar.gz", hash = "sha256:230d388117af870fce5647a3c52401fcf753e94720e6ea6b4197a5355648885e", size = 1960828, upload-time = "2022-11-01T20:31:52.02Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/42/31/d2f89f1ae42718f8c8a9e440ebe38d7d5fe1e0d9eb9178ce779e365b3ab0/networkx-2.8.8-py3-none-any.whl", hash = "sha256:e435dfa75b1d7195c7b8378c3859f0445cd88c6b0375c181ed66823a9ceb7524", size = 2025192, upload-time = "2022-11-01T20:31:49.035Z" },
+]
+
+[[package]]
+name = "networkx"
 version = "3.7"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-gpu' and extra == 'group-15-embeddingserver-model-inf2'",
+    "python_full_version >= '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-gpu' and extra != 'group-15-embeddingserver-model-inf2'",
+    "python_full_version >= '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-gpu' and extra != 'group-15-embeddingserver-model-inf2'",
+    "python_full_version < '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-gpu' and extra != 'group-15-embeddingserver-model-inf2'",
+    "platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'group-15-embeddingserver-model' and extra == 'group-15-embeddingserver-model-gpu' and extra != 'group-15-embeddingserver-model-inf2' and extra != 'group-15-embeddingserver-test' and extra != 'group-15-embeddingserver-triton-client'",
+    "python_full_version < '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-gpu' and extra != 'group-15-embeddingserver-model-inf2'",
+]
 sdist = { url = "https://files.pythonhosted.org/packages/dc/76/3af777226b63a5e64a6b36b1ec5855c14e2b94a37096d4760e595fc43511/networkx-3.7.tar.gz", hash = "sha256:fd77a511bd90f39f3d016351345b52cf5319b813bdca01de3f755d3cca62e96a", size = 1866482, upload-time = "2026-09-21T16:45:16.974Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/7e/cd/fe58041e9011f307c490e3e17dd48cc516448f7c698a3f2d9d9d65d7e6a8/networkx-3.7-py3-none-any.whl", hash = "sha256:e3fd2c13a7814cee3746340d8d7f8598a67f16a58bf47fb7f8793fab6efca1b0", size = 2142205, upload-time = "2026-09-21T16:45:14.609Z" },
+]
+
+[[package]]
+name = "neuronx-cc"
+version = "2.26.6360.0+6f180f47"
+source = { registry = "https://pip.repos.neuron.amazonaws.com/" }
+dependencies = [
+    { name = "ec2-metadata", marker = "python_full_version < '3.13'" },
+    { name = "islpy", marker = "python_full_version < '3.13'" },
+    { name = "ml-dtypes", marker = "python_full_version < '3.13'" },
+    { name = "networkx", version = "2.8.8", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
+    { name = "nki", marker = "python_full_version < '3.13'" },
+    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
+    { name = "pgzip", marker = "python_full_version < '3.13'" },
+    { name = "protobuf", marker = "python_full_version < '3.13'" },
+    { name = "psutil", marker = "python_full_version < '3.13'" },
+    { name = "python-daemon", marker = "python_full_version < '3.13'" },
+    { name = "requests-unixsocket", marker = "python_full_version < '3.13'" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
+    { name = "tqdm", marker = "python_full_version < '3.13'" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
+]
+wheels = [
+    { url = "https://pip.repos.neuron.amazonaws.com/neuronx-cc/neuronx_cc-2.26.6360.0%2B6f180f47-cp312-cp312-linux_x86_64.whl" },
+    { url = "https://pip.repos.neuron.amazonaws.com/neuronx-cc/neuronx_cc-2.26.6360.0%2B6f180f47-cp313-cp313-linux_x86_64.whl" },
+]
+
+[[package]]
+name = "nki"
+version = "0.5.0+28631259367.ga768afa6"
+source = { registry = "https://pip.repos.neuron.amazonaws.com/" }
+dependencies = [
+    { name = "ml-dtypes", marker = "python_full_version < '3.13'" },
+    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
+]
+wheels = [
+    { url = "https://pip.repos.neuron.amazonaws.com/nki/nki-0.5.0%2B28631259367.ga768afa6-cp312-cp312-linux_x86_64.whl" },
+    { url = "https://pip.repos.neuron.amazonaws.com/nki/nki-0.5.0%2B28631259367.ga768afa6-cp313-cp313-linux_x86_64.whl" },
 ]
 
 [[package]]
@@ -554,7 +755,7 @@ name = "nvidia-cudnn-cu12"
 version = "9.10.2.21"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cublas-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
+    { name = "nvidia-cublas-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ba/51/e123d997aa098c61d029f76663dedbfb9bc8dcf8c60cbd6adbe42f76d049/nvidia_cudnn_cu12-9.10.2.21-py3-none-manylinux_2_27_x86_64.whl", hash = "sha256:949452be657fa16687d0930933f032835951ef0892b37d2d53824d1a84dc97a8", size = 706758467, upload-time = "2025-06-06T21:54:08.597Z" },
@@ -565,7 +766,7 @@ name = "nvidia-cufft-cu12"
 version = "11.3.0.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-nvjitlink-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
+    { name = "nvidia-nvjitlink-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/8f/16/73727675941ab8e6ffd86ca3a4b7b47065edcca7a997920b831f8147c99d/nvidia_cufft_cu12-11.3.0.4-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:ccba62eb9cef5559abd5e0d54ceed2d9934030f51163df018532142a8ec533e5", size = 200221632, upload-time = "2024-11-20T17:41:32.357Z" },
@@ -594,9 +795,9 @@ name = "nvidia-cusolver-cu12"
 version = "11.7.1.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cublas-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "nvidia-cusparse-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "nvidia-nvjitlink-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
+    { name = "nvidia-cublas-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
+    { name = "nvidia-cusparse-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
+    { name = "nvidia-nvjitlink-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/f0/6e/c2cf12c9ff8b872e92b4a5740701e51ff17689c4d726fca91875b07f655d/nvidia_cusolver_cu12-11.7.1.2-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:e9e49843a7707e42022babb9bcfa33c29857a93b88020c4e4434656a655b698c", size = 158229790, upload-time = "2024-11-20T17:43:43.211Z" },
@@ -608,7 +809,7 @@ name = "nvidia-cusparse-cu12"
 version = "12.5.4.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-nvjitlink-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
+    { name = "nvidia-nvjitlink-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/06/1e/b8b7c2f4099a37b96af5c9bb158632ea9e5d9d27d7391d7eb8fc45236674/nvidia_cusparse_cu12-12.5.4.2-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:7556d9eca156e18184b94947ade0fba5bb47d69cec46bf8660fd2c71a4b48b73", size = 216561367, upload-time = "2024-11-20T17:44:54.824Z" },
@@ -666,6 +867,15 @@ wheels = [
 ]
 
 [[package]]
+name = "pgzip"
+version = "0.4.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/1a/19/22405f889aea5b1cd8cea39124c6c53aac63fc2f0088a374b726d771a6a9/pgzip-0.4.0.tar.gz", hash = "sha256:91f6526f0c6e1f6c2d3522707777e5843fad7c791401745593fd01bd869b7a05", size = 80565, upload-time = "2025-12-23T00:21:26.641Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f8/59/445da026e3c4dbcba202419303412b51a761947d2ca3a48deaf0c6b33731/pgzip-0.4.0-py3-none-any.whl", hash = "sha256:41e44c03a9f1bbbd390dd6b6e37a11484113f8c159a049fa81cd8a9ddde82a21", size = 13081, upload-time = "2025-12-23T00:21:25.547Z" },
+]
+
+[[package]]
 name = "pillow"
 version = "13.0.0"
 source = { registry = "https://pypi.org/simple" }
@@ -692,6 +902,18 @@ sdist = { url = "https://files.pythonhosted.org/packages/66/70/e908e9c5e52ef7c3a
 wheels = [
     { url = "https://files.pythonhosted.org/packages/16/92/d1e32e3e0d894fe00b15ce28ad4944ab692713f2e7f0a99787405e43533a/protobuf-6.33.6-cp39-abi3-manylinux2014_x86_64.whl", hash = "sha256:e9db7e292e0ab79dd108d7f1a94fe31601ce1ee3f7b79e0692043423020b0593", size = 323436, upload-time = "2026-03-18T19:04:55.768Z" },
     { url = "https://files.pythonhosted.org/packages/c4/72/02445137af02769918a93807b2b7890047c32bfb9f90371cbc12688819eb/protobuf-6.33.6-py3-none-any.whl", hash = "sha256:77179e006c476e69bf8e8ce866640091ec42e1beb80b213c3900006ecfba6901", size = 170656, upload-time = "2026-03-18T19:04:59.826Z" },
+]
+
+[[package]]
+name = "psutil"
+version = "7.2.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/aa/c6/d1ddf4abb55e93cebc4f2ed8b5d6dbad109ecb8d63748dd2b20ab5e57ebe/psutil-7.2.2.tar.gz", hash = "sha256:0746f5f8d406af344fd547f1c8daa5f5c33dbc293bb8d6a16d80b4bb88f59372", size = 493740, upload-time = "2026-01-28T18:14:54.428Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/37/d6/246513fbf9fa174af531f28412297dd05241d97a75911ac8febefa1a53c6/psutil-7.2.2-cp313-cp313t-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:1a571f2330c966c62aeda00dd24620425d4b0cc86881c89861fbc04549e5dc63", size = 181476, upload-time = "2026-01-28T18:15:01.884Z" },
+    { url = "https://files.pythonhosted.org/packages/d5/2e/e6782744700d6759ebce3043dcfa661fb61e2fb752b91cdeae9af12c2178/psutil-7.2.2-cp314-cp314t-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:1fa4ecf83bcdf6e6c8f4449aff98eefb5d0604bf88cb883d7da3d8d2d909546a", size = 182383, upload-time = "2026-01-28T18:15:13.445Z" },
+    { url = "https://files.pythonhosted.org/packages/b5/70/5d8df3b09e25bce090399cf48e452d25c935ab72dad19406c77f4e828045/psutil-7.2.2-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:076a2d2f923fd4821644f5ba89f059523da90dc9014e85f8e45a5774ca5bc6f9", size = 155560, upload-time = "2026-01-28T18:15:25.976Z" },
+    { url = "https://files.pythonhosted.org/packages/04/78/0acd37ca84ce3ddffaa92ef0f571e073faa6d8ff1f0559ab1272188ea2be/psutil-7.2.2-cp36-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:b58fabe35e80b264a4e3bb23e6b96f9e45a3df7fb7eed419ac0e5947c61e47cc", size = 148266, upload-time = "2026-01-28T18:15:31.597Z" },
 ]
 
 [[package]]
@@ -752,6 +974,30 @@ wheels = [
 ]
 
 [[package]]
+name = "python-daemon"
+version = "3.1.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "lockfile", marker = "python_full_version < '3.13'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/3d/37/4f10e37bdabc058a32989da2daf29e57dc59dbc5395497f3d36d5f5e2694/python_daemon-3.1.2.tar.gz", hash = "sha256:f7b04335adc473de877f5117e26d5f1142f4c9f7cd765408f0877757be5afbf4", size = 71576, upload-time = "2024-12-03T08:41:07.843Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/45/3c/b88167e2d6785c0e781ee5d498b07472aeb9b6765da3b19e7cc9e0813841/python_daemon-3.1.2-py3-none-any.whl", hash = "sha256:b906833cef63502994ad48e2eab213259ed9bb18d54fa8774dcba2ff7864cec6", size = 30872, upload-time = "2024-12-03T08:41:03.322Z" },
+]
+
+[[package]]
+name = "python-dateutil"
+version = "2.9.0.post0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "six", marker = "python_full_version < '3.13'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/66/c0/0c8b6ad9f17a802ee498c46e004a0eb49bc148f2fd230864601a86dcf6db/python-dateutil-2.9.0.post0.tar.gz", hash = "sha256:37dd54208da7e1cd875388217d5e00ebd4179249f90fb72437e91a35459a0ad3", size = 342432, upload-time = "2024-03-01T18:36:20.211Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ec/57/56b9bcc3c9c6a792fcbaf139543cee77261f3651ca9da0c93f5c1221264b/python_dateutil-2.9.0.post0-py2.py3-none-any.whl", hash = "sha256:a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427", size = 229892, upload-time = "2024-03-01T18:36:18.57Z" },
+]
+
+[[package]]
 name = "python-rapidjson"
 version = "1.26"
 source = { registry = "https://pypi.org/simple" }
@@ -800,6 +1046,33 @@ wheels = [
 ]
 
 [[package]]
+name = "requests"
+version = "2.34.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "certifi", marker = "python_full_version < '3.13'" },
+    { name = "charset-normalizer", marker = "python_full_version < '3.13'" },
+    { name = "idna", marker = "python_full_version < '3.13'" },
+    { name = "urllib3", marker = "python_full_version < '3.13'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ac/c3/e2a2b89f2d3e2179abd6d00ebd70bff6273f37fb3e0cc209f48b39d00cbf/requests-2.34.2.tar.gz", hash = "sha256:f288924cae4e29463698d6d60bc6a4da69c89185ad1e0bcc4104f584e960b9ed", size = 142856, upload-time = "2026-05-14T19:25:27.735Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a0/f4/c67b0b3f1b9245e8d266f0f112c500d50e5b4e83cb6f3b71b6528104182a/requests-2.34.2-py3-none-any.whl", hash = "sha256:2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0", size = 73075, upload-time = "2026-05-14T19:25:26.443Z" },
+]
+
+[[package]]
+name = "requests-unixsocket"
+version = "0.4.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "requests", marker = "python_full_version < '3.13'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/22/80/44636b363e75af7f5e6ac0571137466fec66e47016179139d0019a453ab7/requests_unixsocket-0.4.1.tar.gz", hash = "sha256:b2596158c356ecee68d27ba469a52211230ac6fb0cde8b66afb19f0ed47a1995", size = 23476, upload-time = "2025-03-07T18:12:48.3Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/63/86/df4771915e64a564c577ea2573956861c9c9f6c79450b172c5f9277cc48a/requests_unixsocket-0.4.1-py3-none-any.whl", hash = "sha256:60c4942e9dbecc2f64d611039fb1dfc25da382083c6434ac0316dca3ff908f4d", size = 11340, upload-time = "2025-03-07T18:12:47.188Z" },
+]
+
+[[package]]
 name = "rich"
 version = "15.0.0"
 source = { registry = "https://pypi.org/simple" }
@@ -810,6 +1083,18 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/c0/8f/0722ca900cc807c13a6a0c696dacf35430f72e0ec571c4275d2371fca3e9/rich-15.0.0.tar.gz", hash = "sha256:edd07a4824c6b40189fb7ac9bc4c52536e9780fbbfbddf6f1e2502c31b068c36", size = 230680, upload-time = "2026-04-12T08:24:00.75Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/82/3b/64d4899d73f91ba49a8c18a8ff3f0ea8f1c1d75481760df8c68ef5235bf5/rich-15.0.0-py3-none-any.whl", hash = "sha256:33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb", size = 310654, upload-time = "2026-04-12T08:24:02.83Z" },
+]
+
+[[package]]
+name = "s3transfer"
+version = "0.19.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "botocore", marker = "python_full_version < '3.13'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/49/c5/0a5ce655109cb96b8dfad36908a4e108d15f5dc2eff8fbc3146c4312e704/s3transfer-0.19.3.tar.gz", hash = "sha256:8326acc3d056d7f7b8a37110c7d2aea41f67e83f6ae79cd3b5fbcca34c726406", size = 166087, upload-time = "2026-10-19T19:19:49.751Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e2/a4/88f9e10498759121060b8050a1554753dfc04df39bbbcc7aad9ecc8d9440/s3transfer-0.19.3-py3-none-any.whl", hash = "sha256:24eb7535804306355e31c952a90022bf5b2f9d760f9a11062c7493a217c08553", size = 90252, upload-time = "2026-10-19T19:19:48.309Z" },
 ]
 
 [[package]]
@@ -829,10 +1114,10 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "joblib" },
     { name = "narwhals" },
-    { name = "numpy", version = "1.26.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model' or extra != 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client'" },
-    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model' or extra != 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client'" },
+    { name = "numpy", version = "1.26.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model-gpu' or (extra == 'group-15-embeddingserver-model' and extra == 'group-15-embeddingserver-model-inf2')" },
+    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model' or extra != 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client'" },
+    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model-gpu' or (extra == 'group-15-embeddingserver-model' and extra == 'group-15-embeddingserver-model-inf2')" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model' or extra != 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client'" },
     { name = "threadpoolctl" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/d2/eb/eaf5e07fcc0da7149b0e084f24e54edd7441b9a89ce7e034032ae97fe3a0/scikit_learn-1.9.1.tar.gz", hash = "sha256:629cada3e33e2b9bf376cdc7614a47a4140b8aedc1d836579e359736fbd82977", size = 7786908, upload-time = "2026-09-10T18:34:04.679Z" }
@@ -851,7 +1136,7 @@ resolution-markers = [
     "platform_machine == 'x86_64' and sys_platform == 'linux'",
 ]
 dependencies = [
-    { name = "numpy", version = "1.26.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model-gpu'" },
+    { name = "numpy", version = "1.26.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model-gpu' or (extra == 'group-15-embeddingserver-model' and extra == 'group-15-embeddingserver-model-inf2')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/7a/97/5a3609c4f8d58b039179648e62dd220f89864f56f7357f5d4f45c29eb2cc/scipy-1.17.1.tar.gz", hash = "sha256:95d8e012d8cb8816c226aef832200b1d45109ed4464303e997c5b13122b297c0", size = 30573822, upload-time = "2026-02-23T00:26:24.851Z" }
 wheels = [
@@ -876,7 +1161,7 @@ resolution-markers = [
     "python_full_version < '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux'",
 ]
 dependencies = [
-    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model' or extra != 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client'" },
+    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model' or extra != 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/7e/74/66de6258867beb2ef08f35f9f2ac017a52cacd5081714d239ff1a442d458/scipy-1.18.1.tar.gz", hash = "sha256:52c4b7422442aba924d03ad4019852b08a92e64ea187b933135687bfe2747307", size = 30781235, upload-time = "2026-08-21T23:28:50.599Z" }
 wheels = [
@@ -896,14 +1181,15 @@ version = "6.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "huggingface-hub" },
-    { name = "numpy", version = "1.26.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model' or extra != 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client'" },
+    { name = "numpy", version = "1.26.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model-gpu' or (extra == 'group-15-embeddingserver-model' and extra == 'group-15-embeddingserver-model-inf2')" },
+    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model' or extra != 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client'" },
     { name = "scikit-learn" },
-    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model' or extra != 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client'" },
+    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model-gpu' or (extra == 'group-15-embeddingserver-model' and extra == 'group-15-embeddingserver-model-inf2')" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model' or extra != 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client'" },
     { name = "tokenizers" },
-    { name = "torch", version = "2.14.0+cpu", source = { registry = "https://download.pytorch.org/whl/" }, marker = "extra == 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
-    { name = "torch", version = "2.14.0+cu126", source = { registry = "https://download.pytorch.org/whl/" }, marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
+    { name = "torch", version = "2.9.1+cpu", source = { registry = "https://download.pytorch.org/whl/" }, marker = "python_full_version < '3.13' and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model' and (extra == 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-model-inf2') or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
+    { name = "torch", version = "2.14.0+cpu", source = { registry = "https://download.pytorch.org/whl/" }, marker = "extra == 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
+    { name = "torch", version = "2.14.0+cu126", source = { registry = "https://download.pytorch.org/whl/" }, marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
     { name = "tqdm" },
     { name = "transformers" },
     { name = "typing-extensions" },
@@ -932,12 +1218,21 @@ wheels = [
 ]
 
 [[package]]
+name = "six"
+version = "1.17.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/94/e7/b2c673351809dca68a0e064b6af791aa332cf192da575fd474ed7d6f16a2/six-1.17.0.tar.gz", hash = "sha256:ff70335d468e7eb6ec65b95b99d3a2836546063f63acc5171de367e834932a81", size = 34031, upload-time = "2024-12-04T17:35:28.174Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b7/ce/149a00dd41f10bc29e5921b496af8b574d8413afcd5e30dfa0ed46c2cc5e/six-1.17.0-py2.py3-none-any.whl", hash = "sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274", size = 11050, upload-time = "2024-12-04T17:35:26.475Z" },
+]
+
+[[package]]
 name = "starlette"
 version = "1.10.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
-    { name = "typing-extensions", marker = "python_full_version < '3.13' or extra == 'group-15-embeddingserver-model' and extra == 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/48/bb/3d8757f21e9a53d9035c9eb039a777047139a16bfdbedfc7a58241c3d914/starlette-1.10.0.tar.gz", hash = "sha256:b8399098d4c1e3522734f7235dc79b1fc967f96cf139c81e0fa30479e0685f9b", size = 2734356, upload-time = "2026-10-24T15:04:12.342Z" }
 wheels = [
@@ -982,6 +1277,30 @@ wheels = [
 
 [[package]]
 name = "torch"
+version = "2.9.1+cpu"
+source = { registry = "https://download.pytorch.org/whl/" }
+resolution-markers = [
+    "python_full_version < '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux'",
+]
+dependencies = [
+    { name = "filelock", marker = "python_full_version < '3.13' and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model' and (extra == 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-model-inf2') or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
+    { name = "fsspec", marker = "python_full_version < '3.13' and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model' and (extra == 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-model-inf2') or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
+    { name = "jinja2", marker = "python_full_version < '3.13' and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model' and (extra == 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-model-inf2') or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
+    { name = "networkx", version = "2.8.8", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13' and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model' and (extra == 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-model-inf2') or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
+    { name = "setuptools", marker = "python_full_version < '3.13' and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model' and (extra == 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-model-inf2') or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
+    { name = "sympy", marker = "python_full_version < '3.13' and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model' and (extra == 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-model-inf2') or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13' and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model' and (extra == 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-model-inf2') or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
+]
+wheels = [
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.9.1%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:7417d8c565f219d3455654cb431c6d892a3eb40246055e14d645422de13b9ea1", upload-time = "2026-01-23T15:13:04Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.9.1%2Bcpu-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:39b3dff6d8fba240ae0d1bede4ca11c2531ae3b47329206512d99e17907ff74b", upload-time = "2026-01-23T15:13:12Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.9.1%2Bcpu-cp313-cp313t-manylinux_2_28_x86_64.whl", hash = "sha256:031a597147fa81b1e6d79ccf1ad3ccc7fafa27941d6cf26ff5caaa384fb20e92", upload-time = "2026-01-23T15:13:19Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.9.1%2Bcpu-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:88adf5157db5da1d54b1c9fe4a6c1d20ceef00e75d854e206a87dbf69e3037dc", upload-time = "2026-01-23T15:13:23Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.9.1%2Bcpu-cp314-cp314t-manylinux_2_28_x86_64.whl", hash = "sha256:5b688445f928f13563b7418b17c57e97bf955ab559cf73cd8f2b961f8572dbb3", upload-time = "2026-01-23T15:13:29Z" },
+]
+
+[[package]]
+name = "torch"
 version = "2.14.0+cpu"
 source = { registry = "https://download.pytorch.org/whl/" }
 resolution-markers = [
@@ -989,13 +1308,13 @@ resolution-markers = [
     "python_full_version < '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux'",
 ]
 dependencies = [
-    { name = "filelock", marker = "extra == 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
-    { name = "fsspec", marker = "extra == 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
-    { name = "jinja2", marker = "extra == 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
-    { name = "networkx", marker = "extra == 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
-    { name = "setuptools", marker = "extra == 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
-    { name = "sympy", marker = "extra == 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
-    { name = "typing-extensions", marker = "extra == 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
+    { name = "filelock", marker = "extra == 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
+    { name = "fsspec", marker = "extra == 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
+    { name = "jinja2", marker = "extra == 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
+    { name = "networkx", version = "3.7", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
+    { name = "setuptools", marker = "extra == 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
+    { name = "sympy", marker = "extra == 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
+    { name = "typing-extensions", marker = "extra == 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu' and (extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client')" },
 ]
 wheels = [
     { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.14.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:a09987c95ec4cffdb6df798d3d641558110a334cfccce22f2f046d83142bc260", upload-time = "2026-09-02T18:31:42Z" },
@@ -1009,32 +1328,64 @@ name = "torch"
 version = "2.14.0+cu126"
 source = { registry = "https://download.pytorch.org/whl/" }
 resolution-markers = [
-    "platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'group-15-embeddingserver-model' and extra == 'group-15-embeddingserver-model-gpu' and extra != 'group-15-embeddingserver-test' and extra != 'group-15-embeddingserver-triton-client'",
-    "python_full_version >= '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-gpu'",
-    "python_full_version < '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-gpu'",
+    "python_full_version >= '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-gpu' and extra == 'group-15-embeddingserver-model-inf2'",
+    "python_full_version >= '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-gpu' and extra != 'group-15-embeddingserver-model-inf2'",
+    "platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'group-15-embeddingserver-model' and extra == 'group-15-embeddingserver-model-gpu' and extra != 'group-15-embeddingserver-model-inf2' and extra != 'group-15-embeddingserver-test' and extra != 'group-15-embeddingserver-triton-client'",
+    "python_full_version < '3.13' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-gpu' and extra != 'group-15-embeddingserver-model-inf2'",
 ]
 dependencies = [
-    { name = "cuda-bindings", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "curand", "cusolver", "cusparse", "nvrtc", "nvtx"], marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "filelock", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "fsspec", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "jinja2", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "networkx", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "nvidia-cudnn-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "nvidia-cusparselt-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "nvidia-nccl-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "nvidia-nvjitlink-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "nvidia-nvshmem-cu12", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "setuptools", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "sympy", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "triton", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "typing-extensions", marker = "extra != 'group-15-embeddingserver-model' or extra == 'group-15-embeddingserver-model-gpu'" },
+    { name = "cuda-bindings", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
+    { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "curand", "cusolver", "cusparse", "nvrtc", "nvtx"], marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
+    { name = "filelock", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
+    { name = "fsspec", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
+    { name = "jinja2", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
+    { name = "networkx", version = "3.7", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
+    { name = "nvidia-cudnn-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
+    { name = "nvidia-cusparselt-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
+    { name = "nvidia-nccl-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
+    { name = "nvidia-nvjitlink-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
+    { name = "nvidia-nvshmem-cu12", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
+    { name = "setuptools", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
+    { name = "sympy", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
+    { name = "triton", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
+    { name = "typing-extensions", marker = "(python_full_version >= '3.13' or extra == 'group-15-embeddingserver-model') and extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-model-gpu' or extra != 'group-15-embeddingserver-model' and extra != 'group-15-embeddingserver-model-inf2'" },
 ]
 wheels = [
     { url = "https://download-r2.pytorch.org/whl/cu126/torch-2.14.0%2Bcu126-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:e9922441cb2ed269742a46246840c53634ca963f8b0a38d30182c28b4e8388da", upload-time = "2026-09-02T18:37:31Z" },
     { url = "https://download-r2.pytorch.org/whl/cu126/torch-2.14.0%2Bcu126-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:ac9d1ce1093606f5cb1deb4f612d2fcb273ed10ff4a33703abba09cc16c5dcc8", upload-time = "2026-09-02T18:39:49Z" },
     { url = "https://download-r2.pytorch.org/whl/cu126/torch-2.14.0%2Bcu126-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:b15e1e62ab842d099ae9b19312374f62579668171efed8b676108b60fa75e5b0", upload-time = "2026-09-02T18:41:36Z" },
     { url = "https://download-r2.pytorch.org/whl/cu126/torch-2.14.0%2Bcu126-cp314-cp314t-manylinux_2_28_x86_64.whl", hash = "sha256:eb41a67a24e2101ab0fd8e30263d66a93e9585bffef5da3b6c23e1b00bfb8647", upload-time = "2026-09-02T18:43:21Z" },
+]
+
+[[package]]
+name = "torch-neuronx"
+version = "2.9.0.2.15.32035+de43f57c"
+source = { registry = "https://pip.repos.neuron.amazonaws.com/" }
+dependencies = [
+    { name = "libneuronxla", marker = "python_full_version < '3.13'" },
+    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
+    { name = "protobuf", marker = "python_full_version < '3.13'" },
+    { name = "psutil", marker = "python_full_version < '3.13'" },
+    { name = "torch", version = "2.9.1+cpu", source = { registry = "https://download.pytorch.org/whl/" }, marker = "python_full_version < '3.13'" },
+    { name = "torch-xla", marker = "python_full_version < '3.13'" },
+]
+wheels = [
+    { url = "https://pip.repos.neuron.amazonaws.com/torch-neuronx/torch_neuronx-2.9.0.2.15.32035%2Bde43f57c-py3-none-any.whl" },
+]
+
+[[package]]
+name = "torch-xla"
+version = "2.9.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "absl-py", marker = "python_full_version < '3.13'" },
+    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
+    { name = "pyyaml", marker = "python_full_version < '3.13'" },
+    { name = "requests", marker = "python_full_version < '3.13'" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e4/30/8f18ac8473eb721cce978877b3d6227730bd069a42e6f0c32f3e1df59608/torch_xla-2.9.0-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:d6b4fbb2704bff08194c170b23dcf6dea562cf3cb53d9951b86667c327b6f5ed", size = 80302207, upload-time = "2025-11-17T22:40:38.151Z" },
+    { url = "https://files.pythonhosted.org/packages/92/e7/46d863ac26f19a8d866bb2e8a1f06a675b9dfdd9b6fb417d244f2f9ebe7c/torch_xla-2.9.0-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:e85ba39f12758a8b3465df28389f6899e31522bc64cc58dd108fbbfeedafb776", size = 80300019, upload-time = "2025-11-17T22:40:41.736Z" },
 ]
 
 [[package]]
@@ -1091,8 +1442,8 @@ version = "5.20.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "huggingface-hub" },
-    { name = "numpy", version = "1.26.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model-gpu'" },
-    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model' or extra != 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client'" },
+    { name = "numpy", version = "1.26.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model-gpu' or (extra == 'group-15-embeddingserver-model' and extra == 'group-15-embeddingserver-model-inf2')" },
+    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-15-embeddingserver-model' or extra != 'group-15-embeddingserver-model-gpu' or extra == 'group-15-embeddingserver-model-inf2' or extra == 'group-15-embeddingserver-test' or extra == 'group-15-embeddingserver-triton-client'" },
     { name = "packaging" },
     { name = "pyyaml" },
     { name = "regex" },

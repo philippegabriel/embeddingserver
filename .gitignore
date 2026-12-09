@@ -4,3 +4,7 @@ __pycache__/
 .env
 .pyright/
 dist/
+
+# Locally compiled deployment artifacts and downloaded build packages.
+triton/artifacts/
+triton/experiments/inf2/neuron-runtime.deb

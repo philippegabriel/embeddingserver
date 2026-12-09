@@ -1,0 +1,30 @@
+# Experimental Inf2-only variant: bundle is compiled for 4 x 384, FP32, 256 dimensions.
+name: embeddingserver-triton-inf2
+services:
+  triton:
+    image: embeddingserver:triton.inf2-experiment
+    build:
+      context: ..
+      dockerfile: triton/Dockerfile.triton.inf2
+    devices: [/dev/neuron0:/dev/neuron0]
+    environment:
+      NEURON_RT_VISIBLE_CORES: "0-1"
+    ports:
+      - "127.0.0.1:${TRITON_HTTP_PORT:-8092}:8000"
+      - "127.0.0.1:${TRITON_GRPC_PORT:-8093}:8001"
+      - "127.0.0.1:${TRITON_METRICS_PORT:-8094}:8002"
+    healthcheck:
+      test: [CMD, /usr/bin/python3, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/v2/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 2m
+      retries: 3
+    ulimits:
+      memlock: {soft: -1, hard: -1}
+      stack: 67108864
+    shm_size: 256m
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 8g
+    restart: "no"

@@ -9,6 +9,10 @@
 !cpu/src/
 !cpu/src/**
 !triton/
+!triton/Dockerfile.triton.inf2
+!triton/artifacts/
+!triton/artifacts/inf2/
+!triton/artifacts/inf2/**
 !triton/Dockerfile.triton.cpu
 !triton/Dockerfile.triton.quadroM2000M
 !triton/src/

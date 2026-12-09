@@ -1,0 +1,57 @@
+# This variant runs a previously compiled Neuron model; it never compiles at startup.
+FROM python:3.12-slim-trixie AS dependencies
+COPY --from=ghcr.io/astral-sh/uv:0.13.9 /uv /usr/local/bin/uv
+ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy UV_NO_CACHE=1
+WORKDIR /app
+COPY pyproject.toml uv.lock /app/
+RUN uv sync --locked --no-default-groups --group model-inf2 --no-install-project
+
+FROM dependencies AS application
+COPY README.md /app/README.md
+COPY src /app/src
+COPY cpu/src /app/cpu/src
+COPY triton/src /app/triton/src
+RUN uv pip install --no-deps --target /app/project .
+
+# Reuse the already extracted NVIDIA 24.12 server/Python backend from our public image.
+# Only server binaries and required shared libraries enter this image, not its GPU encoder.
+FROM ghcr.io/philippegabriel/embeddingserver:triton.quadroM2000M-latest@sha256:d5429c7dd0c4b1fbbeaac8b3f3d59c47b8e16358a0cd4795bf4777295db9138f AS triton
+FROM ubuntu:24.04@sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates python3 libpython3.12 libarchive13t64 libb64-0d libcurl4t64 \
+    libgomp1 libnuma1 libssl3t64 libxml2 libatomic1 \
+    && rm -rf /var/lib/apt/lists/*
+# Userspace runtime only. The EC2 host supplies the compatible Neuron kernel driver.
+ADD https://apt.repos.neuron.amazonaws.com/pool/main/a/aws-neuronx-runtime-lib/aws-neuronx-runtime-lib_2.33.10.0-3dcef56f0_amd64.deb /tmp/neuron-runtime.deb
+RUN dpkg -i /tmp/neuron-runtime.deb && rm /tmp/neuron-runtime.deb
+COPY --from=triton /opt/tritonserver/bin /opt/tritonserver/bin
+COPY --from=triton /opt/tritonserver/lib /opt/tritonserver/lib
+COPY --from=triton /opt/tritonserver/backends/python /opt/tritonserver/backends/python
+COPY --from=triton /opt/tritonserver/LICENSE /opt/tritonserver/TRITON_VERSION /opt/tritonserver/NVIDIA_Deep_Learning_Container_License.pdf /opt/tritonserver/
+# These small libraries are linked even when Triton uses Neuron instead of CUDA.
+COPY --from=triton /usr/local/cuda/lib64/libcudart.so.12 /usr/local/lib/libcudart.so.12
+COPY --from=triton /usr/local/lib/libdcgm.so.3 /usr/local/lib/libdcgm.so.3
+COPY --from=triton /usr/share/doc/datacenter-gpu-manager/copyright /usr/share/doc/datacenter-gpu-manager/copyright
+COPY --from=triton /usr/share/doc/cuda-cudart-12-6/copyright /usr/share/doc/cuda-cudart-12-6/copyright
+RUN ldconfig
+COPY --from=dependencies /app/.venv/lib/python3.12/site-packages /app/.venv/lib/python3.12/site-packages
+COPY --from=dependencies /app/.venv/bin /app/.venv/bin
+COPY --from=dependencies /app/.venv/pyvenv.cfg /app/.venv/pyvenv.cfg
+# Neuron's console helpers need the relocated environment and Ubuntu interpreter.
+RUN ln -sf /usr/bin/python3 /app/.venv/bin/python3.12 \
+    && ln -sf python3.12 /app/.venv/bin/python \
+    && ln -sf python3.12 /app/.venv/bin/python3 \
+    && sed -i 's|^home = .*|home = /usr/bin|' /app/.venv/pyvenv.cfg
+COPY --from=application /app/project /app/project
+COPY triton/artifacts/inf2 /opt/embeddingserver
+ENV PATH=/app/.venv/bin:/opt/tritonserver/bin:${PATH} \
+    LD_LIBRARY_PATH=/opt/tritonserver/lib:/usr/local/lib:/opt/aws/neuron/lib \
+    PYTHONPATH=/app/project:/app/.venv/lib/python3.12/site-packages \
+    PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 TOKENIZERS_PARALLELISM=false \
+    NEURON_RT_VISIBLE_CORES=0-1
+WORKDIR /app
+RUN python3 -c "import ctypes, importlib.util; ctypes.CDLL('/opt/tritonserver/lib/libtritonserver.so'); import setuptools, torch, torch_neuronx, tokenizers; assert all(importlib.util.find_spec(name) is None for name in ('transformers', 'sentence_transformers')); import embeddingserver_triton.inf2"
+RUN useradd --create-home --uid 10001 server
+USER 10001:10001
+EXPOSE 8000 8001 8002
+ENTRYPOINT ["/usr/bin/python3", "-m", "embeddingserver_triton.inf2_launch"]

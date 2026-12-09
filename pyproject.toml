@@ -38,6 +38,17 @@ model-gpu = [
     "torch==2.14.0+cu126",
     "torchvision==0.29.1+cu126",
 ]
+model-inf2 = [
+    "setuptools==84.2.1",
+    "nki==0.5.0",
+    "neuronx-cc==2.26.6360.0",
+    "torch==2.9.1+cpu",
+    "torch-neuronx==2.9.0.2.15.32035",
+    "torch-xla==2.9.0",
+    "libneuronxla==2.2.17544.0",
+    "numpy==2.5.3",
+    "tokenizers==0.23.3",
+]
 triton-client = [
     "numpy==2.5.3",
     "tritonclient[grpc]==2.74.0",
@@ -69,12 +80,15 @@ extraPaths = ["src", "cpu/src", "triton/src"]
 environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
 
 conflicts = [
+    [{group = "model-inf2"}, {group = "model"}],
+    [{group = "model-inf2"}, {group = "model-gpu"}],
     [{group = "model"}, {group = "model-gpu"}],
     [{group = "test"}, {group = "model-gpu"}],
     [{group = "triton-client"}, {group = "model-gpu"}],
 ]
 
 [tool.uv.dependency-groups]
+model-inf2 = {requires-python = ">=3.12,<3.13"}
 model-gpu = {requires-python = ">=3.12,<3.13"}
 
 [[tool.uv.index]]
@@ -85,3 +99,12 @@ explicit = true
 [tool.uv.sources]
 torch = {index = "pytorch"}
 torchvision = {index = "pytorch"}
+torch-neuronx = {index = "neuron"}
+libneuronxla = {index = "neuron"}
+neuronx-cc = {index = "neuron"}
+nki = {index = "neuron"}
+
+[[tool.uv.index]]
+name = "neuron"
+url = "https://pip.repos.neuron.amazonaws.com"
+explicit = true
