@@ -48,7 +48,8 @@ jobs:
           model=$(uv run --locked --group test python -c 'from embeddingserver.settings import load_settings; print(load_settings().model.model_id)')
           revision=$(uv run --locked --group test python -c 'from embeddingserver.settings import load_settings; print(load_settings().model.revision)')
           uvx --from huggingface-hub==1.33.0 hf download "$model" --revision "$revision" \
-            --cache-dir "$RUNNER_TEMP/inf2-model" --include '*.json' '*.safetensors' '*.py'
+            --cache-dir "$RUNNER_TEMP/inf2-model" --include '*.json' --include '*.safetensors' --include '*.py'
+          test -s "$RUNNER_TEMP/inf2-model/models--${model//\//--}/snapshots/$revision/tokenizer.json"
       - name: Compile model and verify tokenizer parity on CPU
         run: |
           mkdir -p triton/artifacts/inf2
