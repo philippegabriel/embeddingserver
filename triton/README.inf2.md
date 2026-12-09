@@ -171,4 +171,11 @@ frozen CPU reference vectors and checks HTTP results, boundary lengths,
 partial/mixed batches, request-level error isolation, truthful model metadata
 and concurrent throughput. Run it separately on Inf2 after publication; it is
 not part of the GitHub build workflow. See `validation-inf2-buckets.md` for
-measured results once the hardware validation is complete.
+the measured results from the final published image.
+
+The native bucketed image passed a London Inf2 Spot test at 102.6 short texts/s,
+29.8 long fixture texts/s and 94.2 texts/s for a workload with 1% long inputs.
+Both shapes were loaded on each core, using 1.88 GiB/core. The old 384-only
+image reached 146.3 short texts/s on the same worker: the bounded-memory native
+build is about 30% slower on short inputs. The report separates measured facts
+from possible causes and records the exact tested image digest.

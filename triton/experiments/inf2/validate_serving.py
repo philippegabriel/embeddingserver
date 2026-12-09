@@ -17,6 +17,30 @@ from numpy.typing import NDArray
 type Vectors = NDArray[np.float32]
 
 
+class TextInput(TypedDict):
+    name: str
+    shape: list[int]
+    datatype: str
+    data: list[str]
+
+
+class Request(TypedDict):
+    inputs: list[TextInput]
+
+
+class Parameter(TypedDict):
+    string_value: str
+
+
+class Configuration(TypedDict):
+    max_batch_size: int
+    parameters: dict[str, Parameter]
+
+
+class Profile(TypedDict):
+    max_tokens: int
+
+
 class Reference(TypedDict):
     texts: list[str]
     vectors: list[list[float]]
@@ -60,7 +84,7 @@ class Result(TypedDict):
 
 def infer(endpoint: str, texts: list[str]) -> Vectors:
     """Submit preformatted texts and check the returned FP32 matrix."""
-    body = {'inputs': [{'name': 'TEXT', 'shape': [len(texts), 1],
+    body: Request = {'inputs': [{'name': 'TEXT', 'shape': [len(texts), 1],
                        'datatype': 'BYTES', 'data': texts}]}
     request = urllib.request.Request(endpoint + '/v2/models/embedding/infer',
         data=json.dumps(body).encode(), headers={'Content-Type': 'application/json'})
@@ -101,8 +125,9 @@ def main() -> None:
             np.linalg.norm(actual, axis=1) * np.linalg.norm(selected, axis=1)))))
 
     with urllib.request.urlopen(arguments.endpoint + '/v2/models/embedding/config') as stream:
-        configuration = json.load(stream)
-    profile = json.loads(configuration['parameters']['embedding_configuration']['string_value'])
+        configuration = cast(Configuration, json.load(stream))
+    profile = cast(Profile, json.loads(
+        configuration['parameters']['embedding_configuration']['string_value']))
     maximum = 384 if arguments.short_only else 1024
     assert profile['max_tokens'] == maximum and configuration['max_batch_size'] == 4
     # Every boundary appears alone and in 2/3/4-row batches containing shorter inputs.
