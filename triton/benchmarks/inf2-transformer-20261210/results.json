@@ -1,0 +1,346 @@
+{
+  "date": "2026-12-10",
+  "instance_id": "i-06fc5be9b277a62e5",
+  "instance_type": "inf2.xlarge",
+  "region": "eu-west-2",
+  "availability_zone": "eu-west-2a",
+  "lifecycle": "spot",
+  "generic_source_commit": "7eb566c065c5377eb08471dc0f665b080919f659",
+  "transformer_source_commit": "9b3184e7a5d6beb27c8d7805d052b46ced3c636a",
+  "build_workflow_commit": "9b3184e7a5d6beb27c8d7805d052b46ced3c636a",
+  "build_workflow": "https://github.com/philippegabriel/embeddingserver/actions/runs/48553475694",
+  "compile": {
+    "cpus": 4,
+    "memory_limit_bytes": 12884901888,
+    "swap_enabled": false,
+    "compile_time_scope": "trace and save; excludes model load and CPU checks",
+    "memory_scope": "whole compiler-container cgroup peak, including loading and CPU checks",
+    "variants": {
+      "generic": {
+        "compilation": {
+          "revision": "914f7f89142e33e77833254d9c9b90c3cef7303b",
+          "batch_size": 4,
+          "sequence_length": 384,
+          "dimensions": 256,
+          "dtype": "float32",
+          "cpu_reference_max_difference": 0.0,
+          "compile_seconds": 135.314461354,
+          "artifact_bytes": 564141352,
+          "status": "torchscript_saved_not_hardware_validated",
+          "versions": {
+            "torch": "2.9.1+cpu",
+            "torch-neuronx": "2.9.0.2.15.32035+de43f57c",
+            "neuronx-cc": "2.26.6360.0+6f180f47",
+            "transformers": "5.20.2",
+            "sentence-transformers": "6.1.0",
+            "tokenizers": "0.23.3"
+          }
+        },
+        "peak_memory_bytes": 11047088128,
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n"
+      },
+      "transformer": {
+        "compilation": {
+          "revision": "914f7f89142e33e77833254d9c9b90c3cef7303b",
+          "batch_size": 4,
+          "sequence_length": 384,
+          "dimensions": 256,
+          "dtype": "float32",
+          "cpu_reference_max_difference": 0.0,
+          "compile_seconds": 132.110722028,
+          "artifact_bytes": 564100392,
+          "status": "torchscript_saved_not_hardware_validated",
+          "versions": {
+            "torch": "2.9.1+cpu",
+            "torch-neuronx": "2.9.0.2.15.32035+de43f57c",
+            "neuronx-cc": "2.26.6360.0+6f180f47",
+            "transformers": "5.20.2",
+            "sentence-transformers": "6.1.0",
+            "tokenizers": "0.23.3"
+          }
+        },
+        "peak_memory_bytes": 10985345024,
+        "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n"
+      }
+    }
+  },
+  "runs": {
+    "generic-before": {
+      "status": "passed",
+      "reference_chunks": 12,
+      "reference_token_range": [
+        257,
+        360
+      ],
+      "max_coordinate_difference": 4.172325134277344e-07,
+      "min_cosine_similarity": 1.0,
+      "max_norm_error": 4.76837158203125e-07,
+      "partial_batch_sizes_tested": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "overlength_rejected": true,
+      "throughput": [
+        {
+          "batch_size": 1,
+          "concurrency": 8,
+          "chunks": 2400,
+          "seconds": [
+            20.82429072299999,
+            19.466836445000013,
+            19.718135466000007
+          ],
+          "median_chunks_per_second": 121.71536219224792
+        },
+        {
+          "batch_size": 4,
+          "concurrency": 8,
+          "chunks": 2400,
+          "seconds": [
+            17.59141656799997,
+            18.034613352999997,
+            18.386554985999965
+          ],
+          "median_chunks_per_second": 133.07743021841765
+        }
+      ]
+    },
+    "transformer": {
+      "status": "passed",
+      "reference_chunks": 12,
+      "reference_token_range": [
+        257,
+        360
+      ],
+      "max_coordinate_difference": 4.172325134277344e-07,
+      "min_cosine_similarity": 0.9999999403953552,
+      "max_norm_error": 4.76837158203125e-07,
+      "partial_batch_sizes_tested": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "overlength_rejected": true,
+      "throughput": [
+        {
+          "batch_size": 1,
+          "concurrency": 8,
+          "chunks": 2400,
+          "seconds": [
+            19.232381637999993,
+            18.492678029000047,
+            19.66032228199998
+          ],
+          "median_chunks_per_second": 124.78953699930739
+        },
+        {
+          "batch_size": 4,
+          "concurrency": 8,
+          "chunks": 2400,
+          "seconds": [
+            17.75012700999997,
+            18.144425654999964,
+            18.306118662000017
+          ],
+          "median_chunks_per_second": 132.27202919694759
+        }
+      ]
+    },
+    "generic-after": {
+      "status": "passed",
+      "reference_chunks": 12,
+      "reference_token_range": [
+        257,
+        360
+      ],
+      "max_coordinate_difference": 4.172325134277344e-07,
+      "min_cosine_similarity": 1.0,
+      "max_norm_error": 4.76837158203125e-07,
+      "partial_batch_sizes_tested": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "overlength_rejected": true,
+      "throughput": [
+        {
+          "batch_size": 1,
+          "concurrency": 8,
+          "chunks": 2400,
+          "seconds": [
+            19.94625056899997,
+            21.399971579999942,
+            20.300536291999947
+          ],
+          "median_chunks_per_second": 118.22347771895042
+        },
+        {
+          "batch_size": 4,
+          "concurrency": 8,
+          "chunks": 2400,
+          "seconds": [
+            18.200862927000003,
+            18.419583721000095,
+            19.022912144999964
+          ],
+          "median_chunks_per_second": 130.2961042091179
+        }
+      ]
+    }
+  },
+  "pooled": {
+    "1": {
+      "generic_chunks_per_second": 119.26417918970105,
+      "transformer_chunks_per_second": 124.78953699930739,
+      "transformer_percent_change": 4.632872876958083,
+      "generic_seconds": [
+        20.82429072299999,
+        19.466836445000013,
+        19.718135466000007,
+        19.94625056899997,
+        21.399971579999942,
+        20.300536291999947
+      ],
+      "transformer_seconds": [
+        19.232381637999993,
+        18.492678029000047,
+        19.66032228199998
+      ]
+    },
+    "4": {
+      "generic_chunks_per_second": 131.19264145433175,
+      "transformer_chunks_per_second": 132.27202919694759,
+      "transformer_percent_change": 0.822750217276158,
+      "generic_seconds": [
+        17.59141656799997,
+        18.034613352999997,
+        18.386554985999965,
+        18.200862927000003,
+        18.419583721000095,
+        19.022912144999964
+      ],
+      "transformer_seconds": [
+        17.75012700999997,
+        18.144425654999964,
+        18.306118662000017
+      ]
+    }
+  },
+  "activity": {
+    "generic-before": {
+      "peak_utilization_by_core": {
+        "0": 88.87309059563647,
+        "1": 88.89059784067754
+      },
+      "peak_device_bytes_by_core": {
+        "0": 1356924024,
+        "1": 1356924024
+      },
+      "model_uuids_by_core": {
+        "0": [
+          "a23f18adb9f942d48f1d540cf111afb7"
+        ],
+        "1": [
+          "a23f18adb9f942d48f1d540cf111afb7"
+        ]
+      },
+      "execution_errors": {
+        "numerical": 0,
+        "transient": 0,
+        "model": 0,
+        "runtime": 0,
+        "hardware": 0
+      },
+      "peak_host_container_bytes": 7003594752,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+    },
+    "transformer": {
+      "peak_utilization_by_core": {
+        "0": 88.3529612047868,
+        "1": 88.7315432708245
+      },
+      "peak_device_bytes_by_core": {
+        "0": 1360588344,
+        "1": 1360588344
+      },
+      "model_uuids_by_core": {
+        "0": [
+          "8088275c2247435cb404db1024014b05"
+        ],
+        "1": [
+          "8088275c2247435cb404db1024014b05"
+        ]
+      },
+      "execution_errors": {
+        "numerical": 0,
+        "transient": 0,
+        "model": 0,
+        "runtime": 0,
+        "hardware": 0
+      },
+      "peak_host_container_bytes": 6983938048,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+    },
+    "generic-after": {
+      "peak_utilization_by_core": {
+        "0": 89.35540111711903,
+        "1": 89.25422914019695
+      },
+      "peak_device_bytes_by_core": {
+        "0": 1356924024,
+        "1": 1356924024
+      },
+      "model_uuids_by_core": {
+        "1": [
+          "a23f18adb9f942d48f1d540cf111afb7"
+        ],
+        "0": [
+          "a23f18adb9f942d48f1d540cf111afb7"
+        ]
+      },
+      "execution_errors": {
+        "numerical": 0,
+        "transient": 0,
+        "model": 0,
+        "runtime": 0,
+        "hardware": 0
+      },
+      "peak_host_container_bytes": 8589934592,
+      "memory_events": "low 0\nhigh 0\nmax 567\noom 0\noom_kill 0\noom_group_kill 0\n"
+    }
+  },
+  "registry": {
+    "source_revision": "9b3184e7a5d6beb27c8d7805d052b46ced3c636a",
+    "tags": [
+      {
+        "tag": "o2-transformer",
+        "digest": "sha256:27b389aed52121b2a5e7fa34edc2e5dbb12a3af79a40212f535b6fba0cc90ea6"
+      },
+      {
+        "tag": "triton.inf2-o2-transformer",
+        "digest": "sha256:27b389aed52121b2a5e7fa34edc2e5dbb12a3af79a40212f535b6fba0cc90ea6"
+      },
+      {
+        "tag": "triton.inf2-9b3184e7a5d6beb27c8d7805d052b46ced3c636a",
+        "digest": "sha256:27b389aed52121b2a5e7fa34edc2e5dbb12a3af79a40212f535b6fba0cc90ea6"
+      },
+      {
+        "tag": "triton.inf2-latest",
+        "digest": "sha256:d5a769fcd8a1dae4f2574d258cda5a488480647a391fe76871b0461296cbdc4e"
+      }
+    ]
+  },
+  "cleanup": {
+    "instance_id": "i-06fc5be9b277a62e5",
+    "instance_state": "terminated",
+    "root_volume_id": "vol-080769860161c2f75",
+    "root_volume_deleted": true,
+    "security_group_id": "sg-03ae0ecad267f376d",
+    "security_group_deleted": true,
+    "ephemeral_ssh_keys_deleted": true
+  }
+}

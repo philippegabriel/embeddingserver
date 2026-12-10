@@ -1,0 +1,21 @@
+{
+  "source_revision": "9b3184e7a5d6beb27c8d7805d052b46ced3c636a",
+  "tags": [
+    {
+      "tag": "o2-transformer",
+      "digest": "sha256:27b389aed52121b2a5e7fa34edc2e5dbb12a3af79a40212f535b6fba0cc90ea6"
+    },
+    {
+      "tag": "triton.inf2-o2-transformer",
+      "digest": "sha256:27b389aed52121b2a5e7fa34edc2e5dbb12a3af79a40212f535b6fba0cc90ea6"
+    },
+    {
+      "tag": "triton.inf2-9b3184e7a5d6beb27c8d7805d052b46ced3c636a",
+      "digest": "sha256:27b389aed52121b2a5e7fa34edc2e5dbb12a3af79a40212f535b6fba0cc90ea6"
+    },
+    {
+      "tag": "triton.inf2-latest",
+      "digest": "sha256:d5a769fcd8a1dae4f2574d258cda5a488480647a391fe76871b0461296cbdc4e"
+    }
+  ]
+}

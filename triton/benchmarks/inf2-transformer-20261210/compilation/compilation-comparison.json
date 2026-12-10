@@ -1,0 +1,55 @@
+{
+  "cpus": 4,
+  "memory_limit_bytes": 12884901888,
+  "swap_enabled": false,
+  "compile_time_scope": "trace and save; excludes model load and CPU checks",
+  "memory_scope": "whole compiler-container cgroup peak, including loading and CPU checks",
+  "variants": {
+    "generic": {
+      "compilation": {
+        "revision": "914f7f89142e33e77833254d9c9b90c3cef7303b",
+        "batch_size": 4,
+        "sequence_length": 384,
+        "dimensions": 256,
+        "dtype": "float32",
+        "cpu_reference_max_difference": 0.0,
+        "compile_seconds": 135.314461354,
+        "artifact_bytes": 564141352,
+        "status": "torchscript_saved_not_hardware_validated",
+        "versions": {
+          "torch": "2.9.1+cpu",
+          "torch-neuronx": "2.9.0.2.15.32035+de43f57c",
+          "neuronx-cc": "2.26.6360.0+6f180f47",
+          "transformers": "5.20.2",
+          "sentence-transformers": "6.1.0",
+          "tokenizers": "0.23.3"
+        }
+      },
+      "peak_memory_bytes": 11047088128,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n"
+    },
+    "transformer": {
+      "compilation": {
+        "revision": "914f7f89142e33e77833254d9c9b90c3cef7303b",
+        "batch_size": 4,
+        "sequence_length": 384,
+        "dimensions": 256,
+        "dtype": "float32",
+        "cpu_reference_max_difference": 0.0,
+        "compile_seconds": 132.110722028,
+        "artifact_bytes": 564100392,
+        "status": "torchscript_saved_not_hardware_validated",
+        "versions": {
+          "torch": "2.9.1+cpu",
+          "torch-neuronx": "2.9.0.2.15.32035+de43f57c",
+          "neuronx-cc": "2.26.6360.0+6f180f47",
+          "transformers": "5.20.2",
+          "sentence-transformers": "6.1.0",
+          "tokenizers": "0.23.3"
+        }
+      },
+      "peak_memory_bytes": 10985345024,
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n"
+    }
+  }
+}
