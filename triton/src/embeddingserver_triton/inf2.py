@@ -1,4 +1,4 @@
-"""Bucketed NeuronX inference behind Triton's existing text protocol."""
+"""Fixed-shape NeuronX inference behind Triton's existing text protocol."""
 
 import importlib
 import json
@@ -12,16 +12,14 @@ from embeddingserver_triton.backend import TritonPythonModel as TextBackend
 
 CORE_COUNT = 2
 BATCH_SIZE = 4
-SEQUENCE_LENGTHS = [384, 1024]
-MAX_TOKENS = SEQUENCE_LENGTHS[-1]
+SEQUENCE_LENGTH = 384
 DIMENSIONS = 256
 
 
 class CompilationMetadata(TypedDict):
     revision: str
     batch_size: int
-    sequence_lengths: list[int]
-    bucketing: str
+    sequence_length: int
     dimensions: int
     dtype: str
     status: str
@@ -34,11 +32,10 @@ class Inf2Encoder:
         metadata = cast(CompilationMetadata, json.loads(
             (directory / 'compilation-result.json').read_text(encoding='utf-8')))
         if (metadata['revision'] != profile.revision or metadata['batch_size'] != BATCH_SIZE
-                or metadata['sequence_lengths'] != SEQUENCE_LENGTHS
-                or metadata['bucketing'] != 'torch_neuronx.bucket_model_trace'
+                or metadata['sequence_length'] != SEQUENCE_LENGTH
                 or metadata['dimensions'] != DIMENSIONS or metadata['dtype'] != 'float32'
                 or profile.precision != 'float32' or profile.dimensions != DIMENSIONS
-                or profile.max_tokens != MAX_TOKENS or not profile.normalized):
+                or profile.max_tokens != SEQUENCE_LENGTH or not profile.normalized):
             raise ValueError('Compiled artifact differs from the configured Inf2 profile')
         tokenizers = importlib.import_module('tokenizers')
         self.tokenizer = tokenizers.Tokenizer.from_file(str(directory / 'tokenizer/tokenizer.json'))
@@ -56,33 +53,28 @@ class Inf2Encoder:
         # Register the custom Neuron TorchScript operators before loading the file.
         # This pinned NeuronX release imports distutils, removed from Python 3.12.
         importlib.import_module('setuptools')
-        neuronx = importlib.import_module('torch_neuronx')
+        importlib.import_module('torch_neuronx')
         self.torch.set_num_threads(2)
         self.model = self.torch.jit.load(str(directory / 'model.pt'))
-        # Native buckets store shared weights outside the NEFF executables. Keep them
-        # on the worker's only visible core instead of copying them on every request.
-        neuronx.move_trace_to_device(self.model, 0)
         self.model.eval()
 
     def validate_inputs(self, texts: list[str]) -> list[int]:
         """Count special tokens too; reject overlength text before hardware inference."""
         lengths = [len(value.ids) for value in self.tokenizer.encode_batch(texts)]
         for index, length in enumerate(lengths):
-            if length > MAX_TOKENS:
+            if length > SEQUENCE_LENGTH:
                 raise InputTooLong(f'input[{index}] has {length} tokens; '
-                                   f'this Inf2 image supports {MAX_TOKENS}')
+                                   f'this experimental Inf2 image supports {SEQUENCE_LENGTH}')
         return lengths
 
     def encode(self, texts: list[str]) -> EncodedBatch:
-        """Pad rows to the longest input; the native AWS kernel selects the compiled bucket."""
+        """Pad token sequences and batch rows to the compiled shape; return real rows only."""
         if not 1 <= len(texts) <= BATCH_SIZE:
             raise ValueError(f'Inf2 accepts 1 to {BATCH_SIZE} texts per inference batch')
         lengths = self.validate_inputs(texts)
         encoded = self.tokenizer.encode_batch(texts)
-        # Pass the real maximum length to AWS's scripted bucket kernel, not a fixed 1024.
-        width = max(lengths)
-        ids = [value.ids + [self.pad_id] * (width - len(value.ids)) for value in encoded]
-        masks = [value.attention_mask + [0] * (width - len(value.ids)) for value in encoded]
+        ids = [value.ids + [self.pad_id] * (SEQUENCE_LENGTH - len(value.ids)) for value in encoded]
+        masks = [value.attention_mask + [0] * (SEQUENCE_LENGTH - len(value.ids)) for value in encoded]
         # Duplicate a valid row: an all-padding dummy row may produce invalid pooling.
         ids.extend([ids[-1]] * (BATCH_SIZE - len(ids)))
         masks.extend([masks[-1]] * (BATCH_SIZE - len(masks)))

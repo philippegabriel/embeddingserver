@@ -1,4 +1,4 @@
-# Experimental Inf2-only variant: bundle is compiled for 4 x 384/1024 token buckets, FP32, 256 dimensions.
+# Experimental Inf2-only variant: bundle is compiled for 4 x 384, FP32, 256 dimensions.
 name: embeddingserver-triton-inf2
 services:
   triton:

@@ -12,46 +12,26 @@ Reference: https://docs.nvidia.com/deeplearning/triton-inference-server/user-gui
 
 - Pinned EmbeddingGemma 2 revision `914f7f89142e33e77833254d9c9b90c3cef7303b`.
 - FP32 computation and 256 normalized output dimensions.
-- Compiled tensor shapes: batch 4, sequence lengths **384 and 1024**. Special tokens count
-  towards the 1024-token limit. Longer inputs are rejected, never silently truncated.
-- Requests containing 1–4 texts are supported. The adapter pads sequences to the longest input
-  in the batch and pads incomplete batches by duplicating a valid row;
+- Compiled tensor shape: batch 4, sequence length 384. Special tokens count
+  towards that limit. Longer inputs are rejected, never silently truncated.
+- Requests containing 1–4 texts are supported. The adapter pads sequences with
+  the pinned pad token and pads incomplete batches by duplicating a valid row;
   it discards duplicate outputs before splitting responses by request.
 - Triton combines concurrent requests up to four texts. Two KIND_CPU Python
   instances each load the same compiled model: `embedding_0` reserves Neuron
   core 0 and `embedding_1` reserves core 1. KIND_CPU describes the adapter
   process, not where model computation executes. Triton schedules queued batches
   across both workers; clients must send concurrent requests to keep them busy.
-- Native AWS `torch_neuronx.bucket_model_trace` packages both shapes, shared
-  weights and a scripted selection kernel in one TorchScript file. The kernel
-  chooses 384 when the longest input is at most 384 tokens, otherwise 1024,
-  and pads IDs and masks without truncation. A mixed batch containing a long
-  input uses 1024 for all its rows. Each core can serve either bucket; cores
-  are not dedicated to individual sequence lengths. At startup the AWS
-  `move_trace_to_device` API places the shared weights on the worker's visible
-  core, avoiding host-to-device weight transfers on every inference call.
 - This is not a replacement for the CPU/Quadro images' 8192-token contract.
-  Do not point the production pipeline at this image without explicitly aligning the client
-  configuration with its advertised 1024-token limit. Bucketing covers the audited
-  corpus, not every future input that the CPU/Quadro backend could accept.
+  Do not point the production pipeline at this image before input routing and
+  longer shapes are implemented and validated.
 
 ## Build on a CPU host
 
 The compiled model is bundled in the image. Compilation is a separate step;
-startup neither compiles nor downloads model weights. The compiler lives under `triton/experiments/inf2/`. Its native bucket API
-uses CPU HLO tracing internally in the pinned NeuronX release, so no Inf2
-instance is needed to build the artifact. AWS submits the bucket compilations concurrently. In the compiler image, a
-small `flock` launcher serializes the `neuronx-cc` commands to bound peak build
-memory. It invokes the unmodified AWS compiler with FP32 transformer optimizations (`--model-type transformer`, `-O1`); AWS still builds and dispatches the bucketed TorchScript model. The
-workflow limits compilation to 14 GiB RAM (16 GiB including swap) and four CPUs.
-This lock is build-only and is absent from the serving image. The default `-O2`
-1024-token compilation exceeded the RAM limit even when serialized. `-O1` is
-AWS's supported option for lower compilation time/memory; accelerator throughput
-must be measured rather than assumed equivalent to the older single-shape image.
-
-AWS documents the mechanism in its [autobucketing guide](https://awsdocs-neuron.readthedocs-hosted.com/en/v2.25.0/frameworks/torch/torch-neuronx/programming-guide/inference/autobucketing-dev-guide.html).
-The historical single-shape packaging experiment is retained in
-`triton/validation-inf2-p50-packaging.md`.
+startup neither compiles nor downloads model weights. The current compiler
+experiment and packaging procedure are documented in
+`triton/validation-inf2-p50-packaging.md` and `triton/experiments/inf2/`.
 
 Prepare this ignored build-artifact directory:
 
@@ -59,14 +39,14 @@ Prepare this ignored build-artifact directory:
 triton/artifacts/inf2/
   model.pt                  # compiled TorchScript, not raw .neff
   compilation-result.json   # metadata emitted by the compilation probe
-  profile.json              # the pinned model profile, max_tokens set to 1024
+  profile.json              # the pinned model profile, max_tokens set to 384
   tokenizer/
     tokenizer.json
     tokenizer_config.json
 ```
 
 The package must come from the matching validated compilation. The adapter
-checks revision, FP32, dimensions, native bucketing and compiled shapes against the profile.
+checks revision, FP32, dimensions and compiled shape against the profile.
 The compiled executable includes weights and graph operations; no original
 safetensors files are needed at startup.
 
@@ -106,7 +86,7 @@ and serving image never receive the token. Compilation runs on a CPU runner;
 no AWS resources are provisioned by this workflow.
 
 The workflow checks source, downloads the pinned model with `hf`, cross-compiles
-and checks scripted bucket boundaries and tokenizer/CPU reference agreement, builds the serving image, checks
+and checks tokenizer/CPU reference agreement, builds the serving image, checks
 its bundled configuration, then publishes `triton.inf2-<commit>` to GHCR.
 Builds from `main` also publish `triton.inf2-latest`. The image contains the model
 and tokenizer; deployment needs neither a Hugging Face token nor compilation.
@@ -133,7 +113,7 @@ The Compose file maps `/dev/neuron0`, exposes both cores, and exposes HTTP/gRPC/
 on loopback ports 8092/8093/8094. Use an SSH tunnel when accessing a remote host.
 No model cache or Hugging Face token is required. Readiness is strict: a model
 load failure makes startup fail rather than advertising a ready embedding model.
-The published model metadata advertises `max_tokens: 1024`.
+The published model metadata advertises `max_tokens: 384`.
 
 ## Validation
 
@@ -157,25 +137,3 @@ validated both physical cores and measured 139.3 real chunks/s in sustained
 four-text-request passes, versus 85.1 with one worker using the same image. See
 [the published-image validation report](validation-inf2-published.md) for the
 controlled comparison, workload limits and complete results.
-
-
-## Bucket validation
-
-The compiler checks 383/384/385 and 1023/1024 boundaries, padding IDs/masks,
-unchanged real tokens, and rejection above 1024 before saving the model. The
-lightweight adapter tests check partial and mixed-length batches. Neither
-check executes an accelerator.
-
-For hardware validation, `triton/experiments/inf2/validate_serving.py` accepts
-frozen CPU reference vectors and checks HTTP results, boundary lengths,
-partial/mixed batches, request-level error isolation, truthful model metadata
-and concurrent throughput. Run it separately on Inf2 after publication; it is
-not part of the GitHub build workflow. See `validation-inf2-buckets.md` for
-the measured results from the final published image.
-
-The native bucketed image passed a London Inf2 Spot test at 102.6 short texts/s,
-29.8 long fixture texts/s and 94.2 texts/s for a workload with 1% long inputs.
-Both shapes were loaded on each core, using 1.88 GiB/core. The old 384-only
-image reached 146.3 short texts/s on the same worker: the bounded-memory native
-build is about 30% slower on short inputs. The report separates measured facts
-from possible causes and records the exact tested image digest.
