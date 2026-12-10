@@ -1,4 +1,4 @@
-name: Build Triton Inf2 image
+name: Build and measure Inf2 O2 transformer experiment
 
 on:
   workflow_dispatch:
@@ -18,6 +18,9 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: codex/inf2-o2-transformer
+          fetch-depth: 2
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.12'
@@ -54,13 +57,40 @@ jobs:
           test -s "$snapshot/chat_template.jinja"
       - name: Compile model and verify tokenizer parity on CPU
         run: |
-          mkdir -p triton/artifacts/inf2
-          docker run --rm --network none --cpus 4 --memory 12g --memory-swap 12g \
-            --user "$(id -u):$(id -g)" --env HOME=/tmp --workdir /output \
-            --mount type=bind,src="$RUNNER_TEMP/inf2-model",dst=/models,readonly \
-            --mount type=bind,src="$PWD/triton/experiments/inf2",dst=/work,readonly \
-            --mount type=bind,src="$PWD/triton/artifacts/inf2",dst=/output \
-            embeddingserver-inf2-compiler --compile
+          mkdir -p triton/artifacts/inf2 "$RUNNER_TEMP/compile-source" "$RUNNER_TEMP/inf2-baseline"
+          lscpu > triton/artifacts/inf2/build-host.txt
+          for variant in generic transformer; do
+            if [ "$variant" = generic ]; then
+              git show 7eb566c:triton/experiments/inf2/compile_probe.py > "$RUNNER_TEMP/compile-source/compile_probe.py"
+              output="$RUNNER_TEMP/inf2-baseline"
+            else
+              cp triton/experiments/inf2/compile_probe.py "$RUNNER_TEMP/compile-source/compile_probe.py"
+              output="$PWD/triton/artifacts/inf2"
+            fi
+            status=0
+            docker run --rm --network none --cpus 4 --memory 12g --memory-swap 12g \
+              --user "$(id -u):$(id -g)" --env HOME=/tmp --workdir /output \
+              --mount type=bind,src="$RUNNER_TEMP/inf2-model",dst=/models,readonly \
+              --mount type=bind,src="$RUNNER_TEMP/compile-source",dst=/work,readonly \
+              --mount type=bind,src="$output",dst=/output \
+              --entrypoint /bin/sh embeddingserver-inf2-compiler -c '
+                python -u /work/compile_probe.py --compile > /output/compile.log 2>&1
+                result=$?
+                cat /sys/fs/cgroup/memory.peak > /output/memory-peak-bytes.txt
+                cat /sys/fs/cgroup/memory.events > /output/memory-events.txt
+                cat /output/compile.log
+                exit "$result"
+              ' || status=$?
+            destination="triton/artifacts/inf2/measurements/$variant"
+            mkdir -p "$destination"
+            for file in compilation-result.json tokenizer-result.json memory-peak-bytes.txt memory-events.txt compile.log; do
+              if [ -f "$output/$file" ]; then cp "$output/$file" "$destination/"; fi
+            done
+            cp "$RUNNER_TEMP/compile-source/compile_probe.py" "$destination/compile_probe.py"
+            if [ "$status" != 0 ]; then exit "$status"; fi
+            rm -rf "$output/compiler"
+            if [ "$variant" = generic ]; then rm -rf "$output"; fi
+          done
           mv triton/artifacts/inf2/embedding-inf2-b4-s384.pt triton/artifacts/inf2/model.pt
           uv run --locked --group test python - <<'PY'
           import json
@@ -73,6 +103,18 @@ jobs:
           assert result['batch_size'] == 4 and result['sequence_length'] == 384
           assert result['dimensions'] == profile.dimensions and result['dtype'] == profile.precision
           (root / 'profile.json').write_text(profile.model_dump_json(indent=2) + '\n')
+          summary = {'cpus': 4, 'memory_limit_bytes': 12 * 1024**3, 'swap_enabled': False,
+                     'compile_time_scope': 'trace and save; excludes model load and CPU checks',
+                     'memory_scope': 'whole compiler-container cgroup peak, including loading and CPU checks',
+                     'variants': {}}
+          for variant in ('generic', 'transformer'):
+              directory = root / 'measurements' / variant
+              metadata = json.loads((directory / 'compilation-result.json').read_text())
+              summary['variants'][variant] = {
+                  'compilation': metadata,
+                  'peak_memory_bytes': int((directory / 'memory-peak-bytes.txt').read_text()),
+                  'memory_events': (directory / 'memory-events.txt').read_text()}
+          (root / 'compilation-comparison.json').write_text(json.dumps(summary, indent=2) + '\n')
           PY
           rm -rf triton/artifacts/inf2/compiler "$RUNNER_TEMP/inf2-model"
           docker image rm embeddingserver-inf2-compiler
@@ -82,8 +124,9 @@ jobs:
         id: image
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          echo "immutable=$image:triton.inf2-$GITHUB_SHA" >> "$GITHUB_OUTPUT"
-          echo "latest=$image:triton.inf2-latest" >> "$GITHUB_OUTPUT"
+          revision=$(git rev-parse HEAD)
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          echo "immutable=$image:triton.inf2-$revision" >> "$GITHUB_OUTPUT"
       - name: Build serving image locally
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
@@ -94,7 +137,7 @@ jobs:
           tags: ${{ steps.image.outputs.immutable }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.revision=${{ steps.image.outputs.revision }}
       - name: Check bundled profile and two-worker launcher without accelerator hardware
         env:
           IMAGE: ${{ steps.image.outputs.immutable }}
@@ -121,13 +164,13 @@ jobs:
       - name: Publish checked image
         env:
           IMAGE: ${{ steps.image.outputs.immutable }}
-          LATEST: ${{ steps.image.outputs.latest }}
         run: |
           docker push "$IMAGE"
-          if [ "$GITHUB_REF" = refs/heads/main ]; then
-            docker tag "$IMAGE" "$LATEST"
-            docker push "$LATEST"
-          fi
+          for tag in o2-transformer triton.inf2-o2-transformer; do
+            alias="ghcr.io/${GITHUB_REPOSITORY,,}:$tag"
+            docker tag "$IMAGE" "$alias"
+            docker push "$alias"
+          done
           {
             echo '### Published Triton Inf2 image'
             echo "Image: \`$IMAGE\`"
@@ -141,6 +184,9 @@ jobs:
         with:
           name: inf2-compilation-evidence
           path: |
+            triton/artifacts/inf2/compilation-comparison.json
+            triton/artifacts/inf2/build-host.txt
+            triton/artifacts/inf2/measurements/
             triton/artifacts/inf2/compilation-result.json
             triton/artifacts/inf2/tokenizer-result.json
             triton/artifacts/inf2/profile.json
