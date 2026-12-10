@@ -1,0 +1,9 @@
+{
+  "instance_id": "i-03d8036333fd03afa",
+  "instance_state": "terminated",
+  "root_volume_id": "vol-099e2b0d1af3b63a3",
+  "root_volume_deleted": true,
+  "security_group_id": "sg-0ccc16f3c9cbd085c",
+  "security_group_deleted": true,
+  "ephemeral_ssh_keys_deleted": true
+}

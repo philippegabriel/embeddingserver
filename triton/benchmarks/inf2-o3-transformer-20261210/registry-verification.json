@@ -1,0 +1,21 @@
+{
+  "source_revision": "78a381bf28b6d30f58f585d160051d4022c22eb3",
+  "tags": [
+    {
+      "tag": "o3-transformer",
+      "digest": "sha256:ff0446a352c82f723623d3f55a3c41e8df0a0abe384fd03095071e7e0188c718"
+    },
+    {
+      "tag": "triton.inf2-o3-transformer",
+      "digest": "sha256:ff0446a352c82f723623d3f55a3c41e8df0a0abe384fd03095071e7e0188c718"
+    },
+    {
+      "tag": "triton.inf2-78a381bf28b6d30f58f585d160051d4022c22eb3",
+      "digest": "sha256:ff0446a352c82f723623d3f55a3c41e8df0a0abe384fd03095071e7e0188c718"
+    },
+    {
+      "tag": "triton.inf2-latest",
+      "digest": "sha256:d5a769fcd8a1dae4f2574d258cda5a488480647a391fe76871b0461296cbdc4e"
+    }
+  ]
+}
