@@ -116,7 +116,7 @@ def compile_model() -> None:
     started = time.monotonic()
     compiled = torch_neuronx.trace(wrapper, inputs, cpu_backend=True,
         compiler_workdir=str(OUTPUT / 'compiler'),
-        compiler_args=['--auto-cast', 'none', '--target', 'inf2'])
+        compiler_args=['--auto-cast', 'none', '--target', 'inf2', '--optlevel', '3'])
     artifact = OUTPUT / 'embedding-inf2-b4-s384.pt'
     compiled.save(str(artifact))
     result: CompilationResult = {'revision': REVISION, 'batch_size': 4,
