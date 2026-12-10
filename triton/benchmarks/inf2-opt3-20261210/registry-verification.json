@@ -1,0 +1,21 @@
+{
+  "source_revision": "2213e0725623950edc892e9cc7bd802f1052c8e9",
+  "tags": [
+    {
+      "tag": "opt3",
+      "digest": "sha256:deaf8ab28baf42c71d9e77288c90fb43fc27288c94820eefb908d0533a562663"
+    },
+    {
+      "tag": "triton.inf2-opt3",
+      "digest": "sha256:deaf8ab28baf42c71d9e77288c90fb43fc27288c94820eefb908d0533a562663"
+    },
+    {
+      "tag": "triton.inf2-2213e0725623950edc892e9cc7bd802f1052c8e9",
+      "digest": "sha256:deaf8ab28baf42c71d9e77288c90fb43fc27288c94820eefb908d0533a562663"
+    },
+    {
+      "tag": "triton.inf2-latest",
+      "digest": "sha256:d5a769fcd8a1dae4f2574d258cda5a488480647a391fe76871b0461296cbdc4e"
+    }
+  ]
+}
