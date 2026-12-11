@@ -61,16 +61,16 @@ jobs:
             --mount type=bind,src="$PWD/triton/experiments/inf2",dst=/work,readonly \
             --mount type=bind,src="$PWD/triton/artifacts/inf2",dst=/output \
             embeddingserver-inf2-compiler --compile
-          mv triton/artifacts/inf2/embedding-inf2-b4-s384.pt triton/artifacts/inf2/model.pt
+          mv triton/artifacts/inf2/embedding-inf2-b4-s512.pt triton/artifacts/inf2/model.pt
           uv run --locked --group test python - <<'PY'
           import json
           from pathlib import Path
           from embeddingserver.settings import load_settings
           root = Path('triton/artifacts/inf2')
-          profile = load_settings().model.model_copy(update={'max_tokens': 384})
+          profile = load_settings().model.model_copy(update={'max_tokens': 512})
           result = json.loads((root / 'compilation-result.json').read_text())
           assert result['revision'] == profile.revision
-          assert result['batch_size'] == 4 and result['sequence_length'] == 384
+          assert result['batch_size'] == 4 and result['sequence_length'] == 512
           assert result['dimensions'] == profile.dimensions and result['dtype'] == profile.precision
           (root / 'profile.json').write_text(profile.model_dump_json(indent=2) + '\n')
           PY
@@ -83,6 +83,7 @@ jobs:
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
           echo "immutable=$image:triton.inf2-$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          echo "variant=$image:triton-maxtoken512" >> "$GITHUB_OUTPUT"
           echo "latest=$image:triton.inf2-latest" >> "$GITHUB_OUTPUT"
       - name: Build serving image locally
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
@@ -122,8 +123,13 @@ jobs:
         env:
           IMAGE: ${{ steps.image.outputs.immutable }}
           LATEST: ${{ steps.image.outputs.latest }}
+          VARIANT: ${{ steps.image.outputs.variant }}
         run: |
           docker push "$IMAGE"
+          if [ "$GITHUB_REF" = refs/heads/maxtoken-512 ]; then
+            docker tag "$IMAGE" "$VARIANT"
+            docker push "$VARIANT"
+          fi
           if [ "$GITHUB_REF" = refs/heads/main ]; then
             docker tag "$IMAGE" "$LATEST"
             docker push "$LATEST"
@@ -131,7 +137,8 @@ jobs:
           {
             echo '### Published Triton Inf2 image'
             echo "Image: \`$IMAGE\`"
-            echo 'Compiled on CPU: batch 4 × 384 tokens; FP32; 256 dimensions; two NeuronCore workers.'
+            echo "512-token tag: \`$VARIANT\` (published from maxtoken-512)"
+            echo 'Compiled on CPU: batch 4 × 512 tokens; FP32; 256 dimensions; two NeuronCore workers.'
             echo 'Source tests, tokenizer parity, CPU reference agreement and image configuration checks passed.'
             echo 'No AWS instances were launched. Accelerator correctness and throughput require a separate Inf2 test.'
           } >> "$GITHUB_STEP_SUMMARY"

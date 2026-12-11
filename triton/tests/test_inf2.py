@@ -70,9 +70,9 @@ class Inf2Tests(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
-        self.profile = load_settings().model.model_copy(update={'max_tokens': 384})
+        self.profile = load_settings().model.model_copy(update={'max_tokens': 512})
         self.metadata: CompilationMetadata = {'revision': self.profile.revision, 'batch_size': 4,
-            'sequence_length': 384, 'dimensions': 256, 'dtype': 'float32',
+            'sequence_length': 512, 'dimensions': 256, 'dtype': 'float32',
             'status': 'torchscript_saved_not_hardware_validated'}
         (self.root / 'compilation-result.json').write_text(json.dumps(self.metadata))
         (self.root / 'tokenizer').mkdir()
@@ -134,8 +134,8 @@ class Inf2Tests(unittest.TestCase):
                 texts = ['x' * index for index in range(1, size + 1)]
                 result = encoder.encode(texts)
                 ids, masks = self.model.calls[-1]
-                self.assertEqual(ids.shape, (4, 384))
-                self.assertEqual(masks.shape, (4, 384))
+                self.assertEqual(ids.shape, (4, 512))
+                self.assertEqual(masks.shape, (4, 512))
                 self.assertEqual(ids.dtype, np.int64)
                 self.assertEqual(result['prompt_tokens'], sum(len(text) + 1 for text in texts))
                 self.assertEqual(np.asarray(result['vectors']).shape, (size, 256))
@@ -156,9 +156,9 @@ class Inf2Tests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 encoder.encode(texts)
         with self.assertRaises(InputTooLong):
-            encoder.encode(['x' * 384])
+            encoder.encode(['x' * 512])
         self.assertEqual(self.model.calls, [])
-        self.assertEqual(encoder.validate_inputs(['x' * 383]), [384])
+        self.assertEqual(encoder.validate_inputs(['x' * 511]), [512])
 
     def test_incompatible_artifact_is_rejected_before_loading(self) -> None:
         """Model identity and compiled tensor shapes must match the bundled profile."""

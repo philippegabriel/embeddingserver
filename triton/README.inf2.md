@@ -12,7 +12,7 @@ Reference: https://docs.nvidia.com/deeplearning/triton-inference-server/user-gui
 
 - Pinned EmbeddingGemma 2 revision `914f7f89142e33e77833254d9c9b90c3cef7303b`.
 - FP32 computation and 256 normalized output dimensions.
-- Compiled tensor shape: batch 4, sequence length 384. Special tokens count
+- Compiled tensor shape: batch 4, sequence length 512. Special tokens count
   towards that limit. Longer inputs are rejected, never silently truncated.
 - Requests containing 1–4 texts are supported. The adapter pads sequences with
   the pinned pad token and pads incomplete batches by duplicating a valid row;
@@ -39,7 +39,7 @@ Prepare this ignored build-artifact directory:
 triton/artifacts/inf2/
   model.pt                  # compiled TorchScript, not raw .neff
   compilation-result.json   # metadata emitted by the compilation probe
-  profile.json              # the pinned model profile, max_tokens set to 384
+  profile.json              # the pinned model profile, max_tokens set to 512
   tokenizer/
     tokenizer.json
     tokenizer_config.json
@@ -88,7 +88,7 @@ no AWS resources are provisioned by this workflow.
 The workflow checks source, downloads the pinned model with `hf`, cross-compiles
 and checks tokenizer/CPU reference agreement, builds the serving image, checks
 its bundled configuration, then publishes `triton.inf2-<commit>` to GHCR.
-Builds from `main` also publish `triton.inf2-latest`. The image contains the model
+Builds from `main` also publish `triton-maxtoken512`. The image contains the model
 and tokenizer; deployment needs neither a Hugging Face token nor compilation.
 Compilation evidence is retained as a workflow artifact for 14 days.
 
@@ -113,7 +113,7 @@ The Compose file maps `/dev/neuron0`, exposes both cores, and exposes HTTP/gRPC/
 on loopback ports 8092/8093/8094. Use an SSH tunnel when accessing a remote host.
 No model cache or Hugging Face token is required. Readiness is strict: a model
 load failure makes startup fail rather than advertising a ready embedding model.
-The published model metadata advertises `max_tokens: 384`.
+The published model metadata advertises `max_tokens: 512`.
 
 ## Validation
 
@@ -137,3 +137,14 @@ validated both physical cores and measured 139.3 real chunks/s in sustained
 four-text-request passes, versus 85.1 with one worker using the same image. See
 [the published-image validation report](validation-inf2-published.md) for the
 controlled comparison, workload limits and complete results.
+
+## 512-token branch build
+
+The `maxtoken-512` branch compiles one model with shape batch 4 × 512 tokens,
+including special tokens, and keeps two NeuronCore workers. Run the manual
+`Build Triton Inf2 image` workflow on this branch to publish
+`ghcr.io/philippegabriel/embeddingserver:triton-maxtoken512` alongside its
+commit-specific tag. The stable main-branch image tag is unchanged.
+The compilation and packaging checks run on CPU; accelerator correctness and
+throughput require a separate Inf2 test. Historical 384-token reports remain
+records of their original measurements.

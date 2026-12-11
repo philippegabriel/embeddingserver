@@ -12,7 +12,7 @@ from embeddingserver_triton.backend import TritonPythonModel as TextBackend
 
 CORE_COUNT = 2
 BATCH_SIZE = 4
-SEQUENCE_LENGTH = 384
+SEQUENCE_LENGTH = 512
 DIMENSIONS = 256
 
 

@@ -1,8 +1,8 @@
-# Experimental Inf2-only variant: bundle is compiled for 4 x 384, FP32, 256 dimensions.
+# Experimental Inf2-only variant: bundle is compiled for 4 x 512, FP32, 256 dimensions.
 name: embeddingserver-triton-inf2
 services:
   triton:
-    image: ghcr.io/philippegabriel/embeddingserver:triton.inf2-latest
+    image: ghcr.io/philippegabriel/embeddingserver:triton-maxtoken512
     devices: [/dev/neuron0:/dev/neuron0]
     environment:
       NEURON_RT_VISIBLE_CORES: "0-1"

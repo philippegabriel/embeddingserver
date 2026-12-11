@@ -62,7 +62,7 @@ def validate_tokenizer() -> None:
         'query: recherche historique', 'title: none | text: Une description.',
         'Une phrase très longue. ' * 500, '0123456789 https://exemple.fr/test?a=1']
     comparisons = 0
-    for length in (64, 384):
+    for length in (64, 512):
         standalone.enable_truncation(max_length=length)
         standalone.enable_padding(length=length, direction='right',
             pad_id=reference.pad_token_id, pad_token=reference.pad_token)
@@ -87,7 +87,7 @@ def validate_tokenizer() -> None:
 
 
 def compile_model() -> None:
-    """Cross-compile batch 4 x 384, then save a TorchScript artifact without executing it."""
+    """Cross-compile batch 4 x 512, then save a TorchScript artifact without executing it."""
     torch.set_num_threads(4)
     torch.set_num_interop_threads(1)
     model = SentenceTransformer(str(SNAPSHOT), local_files_only=True, device='cpu',
@@ -98,10 +98,10 @@ def compile_model() -> None:
         'title: Histoire | text: La Résistance et les événements de juin 1940.',
         'title: Sciences | text: Une émission sur les découvertes scientifiques.',
         'title: Archives | text: ' + 'Les témoins racontent leurs souvenirs de la guerre. ' * 20]
-    tokens = model.tokenizer(texts, padding='max_length', max_length=384,
+    tokens = model.tokenizer(texts, padding='max_length', max_length=512,
         truncation=False, return_tensors='pt')
     inputs = (tokens['input_ids'], tokens['attention_mask'])
-    if inputs[0].shape != (4, 384):
+    if inputs[0].shape != (4, 512):
         raise ValueError('Reference texts exceed the fixed compilation shape')
     wrapper = EmbeddingWrapper(model).eval()
     with torch.inference_mode():
@@ -117,10 +117,10 @@ def compile_model() -> None:
     compiled = torch_neuronx.trace(wrapper, inputs, cpu_backend=True,
         compiler_workdir=str(OUTPUT / 'compiler'),
         compiler_args=['--auto-cast', 'none', '--target', 'inf2'])
-    artifact = OUTPUT / 'embedding-inf2-b4-s384.pt'
+    artifact = OUTPUT / 'embedding-inf2-b4-s512.pt'
     compiled.save(str(artifact))
     result: CompilationResult = {'revision': REVISION, 'batch_size': 4,
-        'sequence_length': 384, 'dimensions': 256, 'dtype': 'float32',
+        'sequence_length': 512, 'dimensions': 256, 'dtype': 'float32',
         'cpu_reference_max_difference': difference,
         'compile_seconds': time.monotonic() - started,
         'artifact_bytes': artifact.stat().st_size,
